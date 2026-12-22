@@ -152,57 +152,72 @@ export default function FeaturedProductsSection() {
   }, [])
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <span className="inline-block rounded-full bg-[#0b3b42]/10 px-3 py-1 text-[11px] font-bold tracking-wider text-[#0b3b42] uppercase">
-            Curated Picks
-          </span>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
-            Featured Products
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Approved digital assets ready to preview. Sign in when you are ready
-            to purchase.
-          </p>
-        </div>
+    <section className="relative overflow-hidden bg-slate-50/60 py-16">
+      {/* Subtle Dot Pattern */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.35]"
+        style={{
+          backgroundImage: "radial-gradient(#94a3b8 1px, transparent 1px)",
+          backgroundSize: "24px 24px",
+        }}
+      />
 
-        <Link
-          href="/products"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0b3b42] hover:underline"
-        >
-          <span>Explore all products</span>
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
+      {/* Soft Ambient Glows */}
+      <div className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#0b3b42]/10 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-amber-200/40 blur-3xl" />
 
-      <div className="mt-8">
-        {loading ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div
-                key={n}
-                className="h-72 animate-pulse rounded-2xl border border-slate-200/70 bg-slate-100"
-              />
-            ))}
-          </div>
-        ) : products.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 px-6 py-14 text-center">
-            <h3 className="text-lg font-bold text-slate-900">
-              No approved products yet
-            </h3>
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <span className="inline-block rounded-full bg-[#0b3b42]/10 px-3 py-1 text-[11px] font-bold tracking-wider text-[#0b3b42] uppercase">
+              Curated Picks
+            </span>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
+              Featured Products
+            </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Once an admin approves submitted products, up to 6 featured items
-              will appear here.
+              Approved digital assets ready to preview. Sign in when you are
+              ready to purchase.
             </p>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
-              <FeaturedProductCard key={product._id} product={product} />
-            ))}
-          </div>
-        )}
+
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0b3b42] hover:underline"
+          >
+            <span>Explore all products</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="mt-8">
+          {loading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div
+                  key={n}
+                  className="h-72 animate-pulse rounded-2xl border border-slate-200/70 bg-slate-100"
+                />
+              ))}
+            </div>
+          ) : products.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 px-6 py-14 text-center">
+              <h3 className="text-lg font-bold text-slate-900">
+                No approved products yet
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Once an admin approves submitted products, up to 6 featured
+                items will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => (
+                <FeaturedProductCard key={product._id} product={product} />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </section>
   )
