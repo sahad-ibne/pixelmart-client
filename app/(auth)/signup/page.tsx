@@ -137,7 +137,7 @@ export default function SignUpPage() {
       }
 
       toast.success("Account created successfully!")
-      setTimeout(() => router.push("/signin"), 900)
+      setTimeout(() => router.push("/"), 900)
     } catch {
       showError("Something went wrong. Please try again.")
     } finally {
@@ -149,7 +149,7 @@ export default function SignUpPage() {
     try {
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/signin?synced=1",
+        callbackURL: "/",
       })
     } catch {
       showError("Google sign-up could not be started.")
