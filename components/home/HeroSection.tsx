@@ -183,11 +183,10 @@ export default function HeroSection() {
   const ActiveIcon = activeTab.icon
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-[#FFD452] via-[#FFDD73] to-[#FFE8A3] pt-14 sm:pt-20">
-      {/* Subtle Concentric Radial Arcs (Matching Reference) */}
-      <div className="pointer-events-none absolute top-1/2 left-1/2 h-[650px] w-[650px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25 bg-white/10" />
-      <div className="pointer-events-none absolute top-1/2 left-1/2 h-[980px] w-[980px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/20" />
-      <div className="pointer-events-none absolute top-1/2 left-1/2 h-[1300px] w-[1300px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15" />
+    <section className="relative overflow-hidden bg-gradient-to-b from-[#FFD452] via-[#FFDE73] to-white pt-10 pb-16 sm:pt-14 sm:pb-24">
+      {/* Soft Concentric Background Glow */}
+      <div className="pointer-events-none absolute top-40 left-1/2 h-[620px] w-[620px] -translate-x-1/2 rounded-full border border-white/30 bg-white/15" />
+      <div className="pointer-events-none absolute top-24 left-1/2 h-[960px] w-[960px] -translate-x-1/2 rounded-full border border-white/20" />
 
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Centered Headline with Floating Asset Icons */}
@@ -212,7 +211,7 @@ export default function HeroSection() {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4 }}
-              className="text-5xl leading-[1.06] font-extrabold tracking-tight text-slate-950 sm:text-6xl lg:text-7xl"
+              className="text-4xl leading-[1.08] font-extrabold tracking-tight text-slate-950 sm:text-6xl lg:text-7xl"
             >
               Digital assets
               <br />
@@ -235,7 +234,7 @@ export default function HeroSection() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.16 }}
-            className="mx-auto mt-7 max-w-xl"
+            className="mx-auto mt-6 max-w-xl"
           >
             {/* <ProductSearch
               placeholder="Search by product, creator, Figma, React, or asset type..."
@@ -244,7 +243,7 @@ export default function HeroSection() {
             /> */}
           </motion.div>
 
-          {/* Dark Pill CTA (Matching Reference) */}
+          {/* CTA Buttons */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -260,15 +259,15 @@ export default function HeroSection() {
             </Link>
             <Link
               href="/become-seller"
-              className="inline-flex items-center rounded-xl bg-white/70 px-5 py-3 text-sm font-semibold text-slate-900 backdrop-blur-sm transition hover:bg-white"
+              className="inline-flex items-center rounded-xl bg-white/80 px-5 py-3 text-sm font-semibold text-slate-900 backdrop-blur-sm transition hover:bg-white"
             >
               Become a Seller
             </Link>
           </motion.div>
         </div>
 
-        {/* Category Tabs Bar (Matching Reference Bottom Strip) */}
-        <div className="mt-12 overflow-x-auto sm:mt-14">
+        {/* Category Tabs Bar */}
+        <div className="mt-10 overflow-x-auto sm:mt-12">
           <div className="mx-auto flex w-max min-w-full items-center justify-center gap-2 border-b border-slate-900/10 px-2 sm:gap-8">
             {ASSET_TABS.map((tab) => {
               const isActive = tab.id === activeId
@@ -277,7 +276,7 @@ export default function HeroSection() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveId(tab.id)}
-                  className={`relative px-3 py-3 text-sm font-semibold whitespace-nowrap transition ${
+                  className={`relative cursor-pointer px-3 py-3 text-sm font-semibold whitespace-nowrap transition ${
                     isActive
                       ? "text-slate-950"
                       : "text-slate-800/70 hover:text-slate-950"
@@ -301,8 +300,8 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* Bottom Tabbed Preview Card */}
-        <div className="mt-0 rounded-t-3xl border border-b-0 border-white/80 bg-[#FFFDF7] p-6 shadow-[0_-12px_45px_rgba(15,23,42,0.08)] sm:p-8 lg:p-10">
+        {/* Complete Framed Preview Card (No Bottom Cut) */}
+        <div className="mt-6 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-[0_20px_55px_rgba(15,23,42,0.08)] sm:p-8 lg:p-10">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab.id}
@@ -347,8 +346,7 @@ export default function HeroSection() {
 
               {/* Right Visual Asset Preview */}
               <div className="lg:col-span-7">
-                <div className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:grid-cols-12 sm:p-5">
-                  {/* Mock Asset Card */}
+                <div className="grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-12 sm:p-5">
                   <div
                     className={`flex flex-col justify-between rounded-xl bg-gradient-to-br ${activeTab.cardGradient} p-5 text-white sm:col-span-7`}
                   >
@@ -371,8 +369,7 @@ export default function HeroSection() {
                     </div>
                   </div>
 
-                  {/* Companion Asset Details Panel */}
-                  <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-100 bg-slate-50 p-4 sm:col-span-5">
+                  <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/80 bg-white p-4 sm:col-span-5">
                     <div className="space-y-3">
                       <div className="h-2.5 w-2/3 rounded-full bg-slate-200" />
                       <div className="h-2 w-full rounded-full bg-slate-200/70" />
@@ -383,7 +380,7 @@ export default function HeroSection() {
                       {activeTab.previewStats.map((stat) => (
                         <div
                           key={stat.label}
-                          className="rounded-lg border border-slate-200/80 bg-white p-2.5"
+                          className="rounded-lg border border-slate-200/80 bg-slate-50 p-2.5"
                         >
                           <p className="text-[10px] font-medium text-slate-400 uppercase">
                             {stat.label}

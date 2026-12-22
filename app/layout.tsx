@@ -6,7 +6,6 @@ import { ToastContainer } from "react-toastify"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import Navbar from "@/components/shared/Navbar"
-import HeroSection from "@/components/home/HeroSection"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
 
@@ -34,7 +33,6 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <Navbar />
-          <HeroSection />
           {children}
           <ToastContainer
             position="top-right"
