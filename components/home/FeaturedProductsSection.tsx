@@ -17,8 +17,9 @@ interface Product {
   regularPrice: number
   discountPrice?: number
   creatorName: string
-  rating?: number
-  reviewCount?: number
+  averageRating?: number
+  ratingCount?: number
+  fileType?: string
   status?: "Pending" | "Approved" | "Rejected"
 }
 
@@ -35,13 +36,13 @@ function FeaturedProductCard({ product }: { product: Product }) {
     : product.regularPrice
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#0b3b42]/30 hover:shadow-md">
+    <article className="group flex min-h-[390px] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#0b3b42]/30 hover:shadow-[0_18px_40px_rgba(15,23,42,0.11)]">
       {/* Thumbnail */}
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
         {product.thumbnail && !imgError ? (
           <Image
-            height={400}
-            width={400}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             src={product.thumbnail}
             alt={product.title}
             onError={() => setImgError(true)}
@@ -74,10 +75,10 @@ function FeaturedProductCard({ product }: { product: Product }) {
             </h3>
 
             {/* Rating */}
-            {typeof product.rating === "number" && product.rating > 0 ? (
+            {typeof product.averageRating === "number" && product.averageRating > 0 ? (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                {product.rating.toFixed(1)}
+                {product.averageRating.toFixed(1)}
               </span>
             ) : (
               <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
@@ -130,13 +131,20 @@ export default function FeaturedProductsSection() {
     const fetchFeatured = async () => {
       setLoading(true)
       try {
-        const res = await fetch(`${API_URL}/products?status=Approved&limit=6`)
+        const res = await fetch(`${API_URL}/products?sort=popular&limit=6&page=1`)
         if (!res.ok) {
           if (!cancelled) setProducts([])
           return
         }
         const json = await res.json()
-        const list: Product[] = Array.isArray(json?.data) ? json.data : []
+        const data = json?.data
+        const list: Product[] = Array.isArray(data?.products)
+          ? data.products
+          : Array.isArray(data)
+            ? data
+            : Array.isArray(json)
+              ? json
+              : []
         if (!cancelled) setProducts(list.slice(0, 6))
       } catch {
         if (!cancelled) setProducts([])
@@ -167,17 +175,17 @@ export default function FeaturedProductsSection() {
       <div className="pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-amber-200/40 blur-3xl" />
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-block rounded-full bg-[#0b3b42]/10 px-3 py-1 text-[11px] font-bold tracking-wider text-[#0b3b42] uppercase">
-              Curated Picks
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0b3b42]/10 bg-white px-3 py-1.5 text-[11px] font-bold tracking-wider text-[#0b3b42] shadow-sm uppercase">
+              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+              Curated picks
             </span>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
-              Featured Products
+            <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+              Featured products
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Approved digital assets ready to preview. Sign in when you are
-              ready to purchase.
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              The strongest approved assets, selected for quality and popularity.
             </p>
           </div>
 
