@@ -5,7 +5,7 @@ import "react-toastify/dist/ReactToastify.css"
 import { ToastContainer } from "react-toastify"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
-import Navbar from "@/components/shared/Navbar"
+import PublicNavbar from "@/components/shared/PublicNavbar"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
 
@@ -32,7 +32,7 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-          <Navbar />
+          <PublicNavbar />
           {children}
           <ToastContainer
             position="top-right"
