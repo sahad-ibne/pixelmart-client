@@ -149,7 +149,7 @@ export default function SignUpPage() {
     try {
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        callbackURL: "/dashboard",
       })
     } catch {
       showError("Google sign-up could not be started.")

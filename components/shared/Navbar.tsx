@@ -14,17 +14,11 @@ import {
 import { toast } from "react-toastify"
 import { authClient } from "@/lib/auth-client"
 import Image from "next/image"
-
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
-
-type UserRole = "Buyer" | "Seller" | "Admin"
-
-function getDashboardHref(role: UserRole | null) {
-  if (role === "Admin") return "/dashboard/admin"
-  if (role === "Seller") return "/dashboard/seller"
-  return "/dashboard/buyer"
-}
+import {
+  DashboardRole,
+  fetchDashboardRole,
+  getDashboardHref,
+} from "@/lib/dashboard-role"
 
 export default function Navbar() {
   const pathname = usePathname()
@@ -32,10 +26,14 @@ export default function Navbar() {
   const { data: session, isPending } = authClient.useSession()
 
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [role, setRole] = useState<UserRole | null>(null)
+  const [role, setRole] = useState<DashboardRole | null>(null)
+  const [roleLoading, setRoleLoading] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
 
   const user = session?.user
+  const fallbackRole = (
+    user as (typeof user & { role?: string }) | undefined
+  )?.role
 
   // Fetch app-level role from backend users collection
   useEffect(() => {
@@ -46,27 +44,24 @@ export default function Navbar() {
 
     let cancelled = false
     const fetchRole = async () => {
-      try {
-        const res = await fetch(
-          `${API_URL}/users/email/${encodeURIComponent(email)}`
-        )
-        if (!res.ok) {
-          if (!cancelled) setRole("Buyer")
-          return
-        }
-        const json = await res.json()
-        const fetchedRole = json?.data?.role || json?.role || "Buyer"
-        if (!cancelled) setRole(fetchedRole as UserRole)
-      } catch {
-        if (!cancelled) setRole("Buyer")
-      }
+      setRoleLoading(true)
+      fetchDashboardRole(email, fallbackRole).then((fetchedRole) => {
+        if (!cancelled) setRole(fetchedRole)
+      }).finally(() => {
+        if (!cancelled) setRoleLoading(false)
+      })
     }
 
     fetchRole()
     return () => {
       cancelled = true
     }
-  }, [user?.email])
+  }, [user?.email, fallbackRole])
+
+  // Hide global navbar inside dashboard routes
+  if (pathname.startsWith("/dashboard")) {
+    return null
+  }
 
   const handleLogout = async (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault()
@@ -129,7 +124,7 @@ export default function Navbar() {
 
         {/* Desktop Auth Actions */}
         <div className="hidden items-center gap-3 md:flex">
-          {isPending ? (
+          {isPending || (user && roleLoading) ? (
             <div className="h-9 w-36 animate-pulse rounded-lg bg-slate-200/70" />
           ) : user ? (
             <>
@@ -223,7 +218,7 @@ export default function Navbar() {
           </nav>
 
           <div className="mt-4 border-t border-slate-200 pt-4">
-            {isPending ? (
+            {isPending || (user && roleLoading) ? (
               <div className="h-10 w-full animate-pulse rounded-lg bg-slate-200/70" />
             ) : user ? (
               <div className="space-y-3">

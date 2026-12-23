@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
+import { authClient } from "@/lib/auth-client"
+import { fetchDashboardRole, getDashboardHref } from "@/lib/dashboard-role"
 
 export default function DashboardRootLayout({
   children,
@@ -13,17 +15,36 @@ export default function DashboardRootLayout({
   const [authorized, setAuthorized] = useState(false)
 
   useEffect(() => {
-    // Wire Better Auth session here:
-    // const session = await authClient.getSession()
-    // if (!session?.data?.user) {
-    //   router.replace(`/signin?redirect=${encodeURIComponent(pathname)}`)
-    //   return
-    // }
-    // if (session.data.user.status === "Blocked") {
-    //   router.replace("/blocked")
-    //   return
-    // }
-    setAuthorized(true)
+    let cancelled = false
+
+    const verifyDashboard = async () => {
+      const session = await authClient.getSession()
+      const sessionUser = session?.data?.user
+
+      if (!sessionUser) {
+        router.replace(`/signin?redirect=${encodeURIComponent(pathname)}`)
+        return
+      }
+
+      const role = await fetchDashboardRole(
+        sessionUser.email,
+        (sessionUser as typeof sessionUser & { role?: string }).role
+      )
+      if (cancelled) return
+
+      const dashboardHref = getDashboardHref(role)
+      if (pathname !== dashboardHref && !pathname.startsWith(`${dashboardHref}/`)) {
+        router.replace(dashboardHref)
+        return
+      }
+
+      setAuthorized(true)
+    }
+
+    verifyDashboard()
+    return () => {
+      cancelled = true
+    }
   }, [pathname, router])
 
   if (!authorized) {

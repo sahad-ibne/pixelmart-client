@@ -8,6 +8,7 @@ import { FcGoogle } from "react-icons/fc"
 import { ShieldCheck, Sparkles } from "lucide-react"
 import { toast } from "react-toastify"
 import { authClient } from "@/lib/auth-client"
+import { fetchDashboardRole, getDashboardHref } from "@/lib/dashboard-role"
 
 export default function SignInPage() {
   const router = useRouter()
@@ -53,7 +54,11 @@ export default function SignInPage() {
       }
 
       toast.success("Signed in successfully!")
-      router.push("/")
+      const dashboardRole = await fetchDashboardRole(
+        email.trim().toLowerCase(),
+        (data.user as typeof data.user & { role?: string })?.role
+      )
+      router.replace(getDashboardHref(dashboardRole))
     } catch {
       showError("Something went wrong. Please try again.")
     } finally {
@@ -65,7 +70,7 @@ export default function SignInPage() {
     try {
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/",
+        callbackURL: "/dashboard",
       })
     } catch {
       showError("Google sign-in could not be started.")
