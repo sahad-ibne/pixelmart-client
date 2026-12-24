@@ -1,147 +1,341 @@
 "use client"
 
-import React from "react"
+import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import DashboardShell from "@/components/dashboard/DashboardShell"
+import { authClient } from "@/lib/auth-client"
+import { toast } from "react-toastify"
 import {
-  ArrowRight,
+  ArrowUpRight,
+  DollarSign,
   Download,
-  Heart,
-  Package,
+  FileDown,
+  Loader2,
+  RefreshCw,
   ShoppingBag,
   Star,
-  TrendingUp,
 } from "lucide-react"
 
-export default function BuyerDashboardPage() {
-  // Better Auth session এলে এখান থেকে real user বসাবেন
-  const user = {
-    name: "Buyer Account",
-    email: "buyer@pixelmart.local",
-    role: "buyer" as const,
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
+
+interface BuyerOverviewData {
+  kpis: {
+    totalPurchases: number
+    totalAmountSpent: number
+    downloadableProducts: number
+    totalReviews: number
   }
+  recentPurchases: Array<{
+    _id: string
+    title: string
+    amount: number
+    status: string
+    createdAt: string | null
+  }>
+  recentlyAccessedDownloads: Array<{
+    _id: string
+    productId: string
+    title: string
+    fileType?: string
+    accessedAt: string | null
+  }>
+}
+
+function formatCurrency(amount: number) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2,
+  }).format(Number(amount || 0))
+}
+
+function formatDate(dateStr?: string | null) {
+  if (!dateStr) return "—"
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return "—"
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  })
+}
+
+export default function BuyerOverviewPage() {
+  const { data: session, isPending: sessionLoading } = authClient.useSession()
+
+  const buyerUser = {
+    name: session?.user?.name || "Buyer Account",
+    email: session?.user?.email || "",
+    role: "buyer" as const,
+    image: session?.user?.image || undefined,
+  }
+
+  const [data, setData] = useState<BuyerOverviewData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+
+  const loadOverview = async (isRefresh = false) => {
+    const email = session?.user?.email
+    if (!email) {
+      setLoading(false)
+      return
+    }
+
+    if (isRefresh) setRefreshing(true)
+    else setLoading(true)
+
+    try {
+      const res = await fetch(
+        `${API_URL}/buyer/overview?email=${encodeURIComponent(email)}`,
+        {
+          credentials: "include",
+          headers: { "x-user-email": email },
+          cache: "no-store",
+        }
+      )
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(json?.message || "Failed to load buyer overview.")
+      }
+      setData(json.data)
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not load buyer overview."
+      )
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }
+
+  useEffect(() => {
+    if (sessionLoading) return
+    loadOverview(false)
+  }, [session?.user?.email, sessionLoading])
+
+  const kpis = data?.kpis
+
+  const kpiCards = [
+    {
+      label: "Total Purchases",
+      value: kpis?.totalPurchases ?? 0,
+      icon: ShoppingBag,
+      tone: "bg-slate-100 text-slate-700",
+    },
+    {
+      label: "Total Amount Spent",
+      value: formatCurrency(kpis?.totalAmountSpent ?? 0),
+      icon: DollarSign,
+      tone: "bg-emerald-50 text-emerald-700",
+    },
+    {
+      label: "Downloadable Products",
+      value: kpis?.downloadableProducts ?? 0,
+      icon: FileDown,
+      tone: "bg-teal-50 text-teal-700",
+      href: "/dashboard/buyer/downloads",
+    },
+    {
+      label: "Total Reviews",
+      value: kpis?.totalReviews ?? 0,
+      icon: Star,
+      tone: "bg-amber-50 text-amber-700",
+      href: "/dashboard/buyer/reviews",
+    },
+  ]
 
   return (
     <DashboardShell
-      user={user}
+      user={buyerUser}
       title="Buyer Overview"
-      subtitle="Live account summary"
+      subtitle="Your purchases, spending summary, and recent file activity"
       headerAction={
-        <Link
-          href="/products"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#0b3b42] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#092f35]"
-        >
-          <ShoppingBag className="h-4 w-4 text-amber-300" />
-          Browse products
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => loadOverview(true)}
+            disabled={refreshing}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            />
+            <span>Refresh</span>
+          </button>
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0b3b42] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#092f35]"
+          >
+            <span>Browse Marketplace</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       }
     >
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            label: "Total Purchases",
-            value: "0",
-            icon: ShoppingBag,
-            tone: "bg-teal-50 text-teal-700",
-          },
-          {
-            label: "Total Spent",
-            value: "$0.00",
-            icon: TrendingUp,
-            tone: "bg-amber-50 text-amber-700",
-          },
-          {
-            label: "Downloads",
-            value: "0",
-            icon: Download,
-            tone: "bg-blue-50 text-blue-700",
-          },
-          {
-            label: "My Reviews",
-            value: "0",
-            icon: Star,
-            tone: "bg-violet-50 text-violet-700",
-          },
-        ].map((stat) => {
-          const Icon = stat.icon
-          return (
-            <div
-              key={stat.label}
-              className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)]"
-            >
-              <div className="flex items-start justify-between">
+      {loading ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white py-24 text-slate-500">
+          <Loader2 className="h-7 w-7 animate-spin text-[#0b3b42]" />
+          <p className="mt-2.5 text-xs font-medium">
+            Loading your buyer summary...
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          {/* KPI Cards */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {kpiCards.map((card) => {
+              const Icon = card.icon
+              const box = (
+                <div
+                  className={`flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition ${
+                    card.href ? "hover:border-[#0b3b42]/40 hover:shadow-sm" : ""
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-slate-500">
+                      {card.label}
+                    </span>
+                    <span
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg ${card.tone}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div className="mt-3 flex items-baseline justify-between">
+                    <p className="text-2xl font-bold tracking-tight text-slate-900">
+                      {card.value}
+                    </p>
+                    {card.href && (
+                      <span className="text-[11px] font-semibold text-[#0b3b42]">
+                        View →
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )
+              return card.href ? (
+                <Link key={card.label} href={card.href}>
+                  {box}
+                </Link>
+              ) : (
+                <div key={card.label}>{box}</div>
+              )
+            })}
+          </div>
+
+          {/* Recent Purchases & Recently Accessed Downloads */}
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            {/* Recent Purchases */}
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
+              <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">
-                    {stat.label}
-                  </p>
-                  <p className="mt-3 text-2xl font-black text-slate-950">
-                    {stat.value}
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Recent Purchases
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Latest orders placed with your account
                   </p>
                 </div>
-                <span
-                  className={`flex h-10 w-10 items-center justify-center rounded-xl ${stat.tone}`}
+                <Link
+                  href="/dashboard/buyer/orders"
+                  className="text-xs font-semibold text-[#0b3b42] hover:underline"
                 >
-                  <Icon className="h-5 w-5" />
-                </span>
+                  See all
+                </Link>
               </div>
-            </div>
-          )
-        })}
-      </section>
 
-      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[1.4fr_0.6fr]">
-        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-            <div>
-              <h2 className="text-sm font-black text-slate-950">
-                Recent purchases
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Your latest digital orders
-              </p>
+              {!data?.recentPurchases?.length ? (
+                <div className="rounded-lg border border-dashed border-slate-200 py-10 text-center text-xs text-slate-500">
+                  No purchases found yet.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {data.recentPurchases.map((order) => (
+                    <div
+                      key={order._id}
+                      className="flex items-center justify-between py-3 text-xs"
+                    >
+                      <div className="min-w-0 pr-3">
+                        <p className="truncate font-semibold text-slate-900">
+                          {order.title}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {formatDate(order.createdAt)} •{" "}
+                          <span className="capitalize">{order.status}</span>
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-bold text-slate-900">
+                        {formatCurrency(order.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <Link
-              href="/dashboard/buyer/purchases"
-              className="text-xs font-bold text-[#0b5a63] hover:underline"
-            >
-              View all
-            </Link>
-          </div>
-          <div className="flex min-h-[220px] flex-col items-center justify-center px-6 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-              <Package className="h-6 w-6" />
-            </span>
-            <p className="mt-3 text-sm font-bold text-slate-800">
-              No purchases yet
-            </p>
-            <p className="mt-1 max-w-sm text-xs leading-5 text-slate-500">
-              Your purchased products and downloadable files will appear here.
-            </p>
-            <Link
-              href="/products"
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#0b3b42] px-4 py-2.5 text-xs font-bold text-white"
-            >
-              Explore products
-              <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
-            </Link>
+
+            {/* Recently Accessed Downloads */}
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Recently Accessed Downloads
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Files you downloaded or opened recently
+                  </p>
+                </div>
+                <Link
+                  href="/dashboard/buyer/downloads"
+                  className="text-xs font-semibold text-[#0b3b42] hover:underline"
+                >
+                  Downloads
+                </Link>
+              </div>
+
+              {!data?.recentlyAccessedDownloads?.length ? (
+                <div className="rounded-lg border border-dashed border-slate-200 py-10 text-center text-xs text-slate-500">
+                  No recent download activity recorded yet.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {data.recentlyAccessedDownloads.map((item) => (
+                    <div
+                      key={item._id}
+                      className="flex items-center justify-between py-3 text-xs"
+                    >
+                      <div className="flex min-w-0 items-center gap-3 pr-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                          <Download className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-slate-900">
+                            {item.title}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {formatDate(item.accessedAt)}
+                            {item.fileType
+                              ? ` • ${item.fileType.toUpperCase()}`
+                              : ""}
+                          </p>
+                        </div>
+                      </div>
+                      {item.productId && (
+                        <Link
+                          href={`/products/${item.productId}`}
+                          className="shrink-0 rounded-lg border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Open
+                        </Link>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-
-        <aside className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_30px_rgba(15,23,42,0.04)]">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-black text-slate-950">Saved items</h2>
-            <Heart className="h-4 w-4 text-rose-400" />
-          </div>
-          <div className="mt-5 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
-            <p className="text-sm font-bold text-slate-700">
-              No saved products
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Keep useful assets close for later.
-            </p>
-          </div>
-        </aside>
-      </section>
+      )}
     </DashboardShell>
   )
 }

@@ -6,6 +6,7 @@ import { ToastContainer } from "react-toastify"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import PublicNavbar from "@/components/shared/PublicNavbar"
+import { CartProvider } from "@/context/CartContext"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
 
@@ -32,16 +33,18 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-          <PublicNavbar />
-          {children}
-          <ToastContainer
+          <CartProvider>
+            <PublicNavbar />
+            {children}
+            <ToastContainer
             position="top-right"
             autoClose={3500}
             newestOnTop
             closeOnClick
             pauseOnHover
             theme="colored"
-          />
+            />
+          </CartProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -1,8 +1,8 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { Suspense, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { motion } from "framer-motion"
 import { FcGoogle } from "react-icons/fc"
 import { ShieldCheck, Sparkles } from "lucide-react"
@@ -10,8 +10,12 @@ import { toast } from "react-toastify"
 import { authClient } from "@/lib/auth-client"
 import { fetchDashboardRole, getDashboardHref } from "@/lib/dashboard-role"
 
-export default function SignInPage() {
+function SignInContent() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectParam = searchParams.get("redirect")
+  const redirectTarget =
+    redirectParam && redirectParam.startsWith("/") ? redirectParam : null
 
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -54,6 +58,10 @@ export default function SignInPage() {
       }
 
       toast.success("Signed in successfully!")
+      if (redirectTarget) {
+        router.replace(redirectTarget)
+        return
+      }
       const dashboardRole = await fetchDashboardRole(
         email.trim().toLowerCase(),
         (data.user as typeof data.user & { role?: string })?.role
@@ -70,7 +78,7 @@ export default function SignInPage() {
     try {
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/dashboard",
+        callbackURL: redirectTarget || "/dashboard",
       })
     } catch {
       showError("Google sign-in could not be started.")
@@ -238,5 +246,13 @@ export default function SignInPage() {
         </motion.div>
       </div>
     </div>
+  )
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+      <SignInContent />
+    </Suspense>
   )
 }

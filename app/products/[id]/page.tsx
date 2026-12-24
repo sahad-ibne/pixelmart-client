@@ -17,6 +17,9 @@ import {
   User,
 } from "lucide-react"
 import Image from "next/image"
+import { authClient } from "@/lib/auth-client"
+import { useCart } from "@/context/CartContext"
+import { toast } from "react-toastify"
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
@@ -74,6 +77,8 @@ function formatDate(dateStr?: string) {
 export default function ProductDetailsPage() {
   const params = useParams<{ id: string }>()
   const router = useRouter()
+  const { data: session } = authClient.useSession()
+  const { addToCart } = useCart()
   const productId = params?.id
 
   const [product, setProduct] = useState<Product | null>(null)
@@ -128,10 +133,34 @@ export default function ProductDetailsPage() {
     return Array.from(new Set(items.filter(Boolean)))
   }, [product])
 
-  const handlePurchase = () => {
-    // Better Auth session check will go here once wired:
-    // if (!session) return router.push(`/signin?redirect=/products/${productId}`)
-    router.push(`/signin?redirect=/products/${productId}`)
+  const requireLogin = (targetUrl: string) => {
+    router.push(`/signin?redirect=${encodeURIComponent(targetUrl)}`)
+  }
+
+  const handleBuyNow = () => {
+    if (!session?.user) {
+      requireLogin(`/checkout?productId=${encodeURIComponent(productId)}`)
+      return
+    }
+    router.push(`/checkout?productId=${encodeURIComponent(productId)}`)
+  }
+
+  const handleAddToCart = () => {
+    if (!session?.user) {
+      requireLogin(`/products/${encodeURIComponent(productId)}`)
+      return
+    }
+    if (!product) return
+    addToCart({
+      productId: product._id,
+      title: product.title,
+      thumbnail: product.thumbnail,
+      regularPrice: product.regularPrice,
+      discountPrice: product.discountPrice,
+      fileType: product.fileType,
+      creatorName: product.creatorName,
+    })
+    toast.success("Added to cart.")
   }
 
   if (loading) {
@@ -473,11 +502,19 @@ export default function ProductDetailsPage() {
               {/* Purchase CTA */}
               <button
                 type="button"
-                onClick={handlePurchase}
+                onClick={handleBuyNow}
                 className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0b3b42] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#092f35]"
               >
                 <ShoppingBag className="h-4 w-4 text-amber-300" />
                 <span>Buy Now</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                className="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#0b3b42]/30 px-5 py-3 text-sm font-semibold text-[#0b3b42] transition hover:bg-[#0b3b42]/5"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                <span>Add to Cart</span>
               </button>
 
               <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">

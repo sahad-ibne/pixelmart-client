@@ -48,7 +48,7 @@ const NAV_BY_ROLE: Record<DashboardRole, NavItem[]> = {
     { label: "Overview", href: "/dashboard/buyer", icon: LayoutDashboard },
     {
       label: "My Purchases",
-      href: "/dashboard/buyer/purchases",
+      href: "/dashboard/buyer/orders",
       icon: ShoppingBag,
     },
     { label: "My Reviews", href: "/dashboard/buyer/reviews", icon: Star },
