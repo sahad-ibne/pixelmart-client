@@ -108,10 +108,7 @@ export default function SellerProductsPage() {
       try {
         const res = await fetch(
           `${API_URL}/products?creatorEmail=${encodeURIComponent(email)}&limit=100`,
-          {
-            credentials: "include",
-            headers: { "X-User-Email": email },
-          }
+          { credentials: "include" }
         )
         const json = await res.json().catch(() => ({}))
         if (!res.ok) {
