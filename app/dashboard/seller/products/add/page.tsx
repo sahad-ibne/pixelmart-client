@@ -291,6 +291,9 @@ export default function AddProductPage() {
       const res = await fetch(`${API_URL}/products`, {
         method: "POST",
         credentials: "include",
+        headers: session?.user?.email
+          ? { "X-User-Email": session.user.email }
+          : undefined,
         body: formData,
       })
 

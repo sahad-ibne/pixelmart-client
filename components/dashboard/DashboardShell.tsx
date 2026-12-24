@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useMemo, useState } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react"
 import Image from "next/image"
+import { authClient } from "@/lib/auth-client"
 
 export type DashboardRole = "buyer" | "seller" | "admin"
 
@@ -115,6 +116,7 @@ export default function DashboardShell({
   subtitle,
   headerAction,
   onSignOut,
+  isBlocked,
   children,
 }: {
   user: DashboardUser
@@ -122,14 +124,62 @@ export default function DashboardShell({
   subtitle?: string
   headerAction?: React.ReactNode
   onSignOut?: () => Promise<void> | void
+  isBlocked?: boolean
   children: React.ReactNode
 }) {
   const pathname = usePathname()
   const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
+  const [accountBlocked, setAccountBlocked] = useState(
+    isBlocked ?? user.status === "Blocked"
+  )
+
+  useEffect(() => {
+    if (typeof isBlocked === "boolean" || user.status) {
+      return
+    }
+
+    let cancelled = false
+    const apiUrl =
+      process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
+
+    const checkAccountStatus = () => {
+      fetch(`${apiUrl}/users/email/${encodeURIComponent(user.email)}`, {
+        credentials: "include",
+        cache: "no-store",
+        headers: { "X-User-Email": user.email },
+      })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((json) => {
+          if (cancelled) return
+          const account = json?.data || json
+          setAccountBlocked(
+            account?.accountStatus === "blocked" ||
+              account?.status === "Blocked"
+          )
+        })
+        .catch(() => {
+          if (!cancelled) setAccountBlocked(false)
+        })
+    }
+
+    checkAccountStatus()
+    const intervalId = window.setInterval(checkAccountStatus, 10_000)
+    window.addEventListener("focus", checkAccountStatus)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(intervalId)
+      window.removeEventListener("focus", checkAccountStatus)
+    }
+  }, [isBlocked, user.email, user.status])
 
   const navItems = useMemo(() => NAV_BY_ROLE[user.role], [user.role])
+  const knownBlocked =
+    typeof isBlocked === "boolean"
+      ? isBlocked
+      : user.status === "Blocked"
 
   const activeItem = useMemo(() => {
     const sorted = [...navItems].sort((a, b) => b.href.length - a.href.length)
@@ -142,7 +192,9 @@ export default function DashboardShell({
       if (onSignOut) {
         await onSignOut()
       } else {
-        router.push("/signin")
+        await authClient.signOut()
+        router.replace("/signin")
+        router.refresh()
       }
     } finally {
       setSigningOut(false)
@@ -263,9 +315,9 @@ export default function DashboardShell({
   )
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900">
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-slate-50 text-slate-900">
       {/* Desktop Fixed Sidebar */}
-      <aside className="hidden w-64 shrink-0 lg:block">
+      <aside className="hidden h-[100dvh] w-64 shrink-0 lg:block">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
@@ -285,10 +337,10 @@ export default function DashboardShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+      <div className="flex h-[100dvh] min-w-0 flex-1 flex-col overflow-x-hidden">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -331,8 +383,23 @@ export default function DashboardShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          {children}
+        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
+          {knownBlocked || accountBlocked ? (
+            <div className="flex min-h-[calc(100dvh-8rem)] items-center justify-center">
+              <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-sm">
+                <h1 className="text-lg font-bold text-rose-700">
+                  Account Blocked
+                </h1>
+                <p className="mt-2 text-xs text-slate-600">
+                  Your account has been suspended by an Administrator.
+                  Purchasing, selling, uploading, and dashboard access are
+                  disabled until your account is unblocked.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="w-full">{children}</div>
+          )}
         </main>
       </div>
     </div>

@@ -31,6 +31,7 @@ export default function Navbar() {
   const [loggingOut, setLoggingOut] = useState(false)
 
   const user = session?.user
+  const isAuthenticated = Boolean(user) && !loggingOut
   const fallbackRole = (
     user as (typeof user & { role?: string }) | undefined
   )?.role
@@ -70,7 +71,8 @@ export default function Navbar() {
       await authClient.signOut()
       setRole(null)
       toast.success("Logged out successfully.")
-      router.push("/signin")
+      router.replace("/signin")
+      router.refresh()
     } catch {
       toast.error("Failed to logout. Please try again.")
     } finally {
@@ -124,9 +126,9 @@ export default function Navbar() {
 
         {/* Desktop Auth Actions */}
         <div className="hidden items-center gap-3 md:flex">
-          {isPending || (user && roleLoading) ? (
+          {isPending || (isAuthenticated && roleLoading) ? (
             <div className="h-9 w-36 animate-pulse rounded-lg bg-slate-200/70" />
-          ) : user ? (
+          ) : isAuthenticated && user ? (
             <>
               <Link
                 href={dashboardHref}
@@ -218,9 +220,9 @@ export default function Navbar() {
           </nav>
 
           <div className="mt-4 border-t border-slate-200 pt-4">
-            {isPending || (user && roleLoading) ? (
+            {isPending || (isAuthenticated && roleLoading) ? (
               <div className="h-10 w-full animate-pulse rounded-lg bg-slate-200/70" />
-            ) : user ? (
+            ) : isAuthenticated && user ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-3 px-1">
                   {user.image ? (
