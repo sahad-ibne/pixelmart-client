@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   CreditCard,
   DollarSign,
+  Download,
   FolderKanban,
   Home,
   LayoutDashboard,
@@ -46,6 +47,11 @@ interface NavItem {
 const NAV_BY_ROLE: Record<DashboardRole, NavItem[]> = {
   buyer: [
     { label: "Overview", href: "/dashboard/buyer", icon: LayoutDashboard },
+    {
+      label: "My Downloads",
+      href: "/dashboard/buyer/downloads",
+      icon: Download,
+    },
     {
       label: "My Purchases",
       href: "/dashboard/buyer/orders",
