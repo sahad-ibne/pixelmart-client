@@ -17,7 +17,7 @@ import {
   User,
 } from "lucide-react"
 
-export type UserRole = "buyer" | "seller" | "admin"
+export type UserRole = "buyer" | "seller"
 
 export interface ProfileUser {
   _id?: string

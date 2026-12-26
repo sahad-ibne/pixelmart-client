@@ -23,16 +23,16 @@ export async function fetchDashboardRole(
   try {
     const response = await fetch(
       `${apiUrl}/users/email/${encodeURIComponent(email)}`,
-      { credentials: "include" }
+      { credentials: "include", cache: "no-store" }
     )
 
     if (response.ok) {
       const json = await response.json()
-      const role = json?.data?.role || json?.role
-      if (role) return normalizeDashboardRole(role)
+      const profileRole = json?.data?.role || json?.role
+      if (profileRole) return normalizeDashboardRole(profileRole)
     }
   } catch {
-    // Fall through to the auth session role when the app API is unavailable.
+    // Fall back to the auth session role when the app API is unavailable.
   }
 
   return normalizeDashboardRole(fallbackRole)
