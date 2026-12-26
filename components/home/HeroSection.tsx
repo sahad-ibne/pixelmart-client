@@ -183,7 +183,7 @@ export default function HeroSection() {
   const ActiveIcon = activeTab.icon
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-[#FFD452] via-[#FFDE73] to-white pt-10 pb-16 sm:pt-14 sm:pb-24">
+    <section className="relative overflow-hidden border-slate-900/10 bg-gradient-to-b from-[#FFE07D] via-[#FFDE73] to-[#F7C948] pt-10 pb-12 sm:pt-14 sm:pb-14">
       {/* Soft Concentric Background Glow */}
       <div className="pointer-events-none absolute top-40 left-1/2 h-[620px] w-[620px] -translate-x-1/2 rounded-full border border-white/30 bg-white/15" />
       <div className="pointer-events-none absolute top-24 left-1/2 h-[960px] w-[960px] -translate-x-1/2 rounded-full border border-white/20" />
