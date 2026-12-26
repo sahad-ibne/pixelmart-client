@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState } from "react"
+import React, { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
@@ -61,6 +61,18 @@ function formatDate(dateStr?: string | null) {
   })
 }
 
+async function fetchBuyerOverview(): Promise<BuyerOverviewData> {
+  const response = await fetch(`${API_URL}/buyer/overview`, {
+    credentials: "include",
+    cache: "no-store",
+  })
+  const json = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    throw new Error(json?.message || "Failed to load buyer overview.")
+  }
+  return json.data
+}
+
 export default function BuyerOverviewPage() {
   const { data: session, isPending: sessionLoading } = authClient.useSession()
 
@@ -75,46 +87,50 @@ export default function BuyerOverviewPage() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
 
-  const loadOverview = async (isRefresh = false) => {
-    const email = session?.user?.email
-    if (!email) {
-      setLoading(false)
-      return
-    }
+  const loadOverview = useCallback(async () => {
+    if (!session?.user?.email) return
 
-    if (isRefresh) setRefreshing(true)
-    else setLoading(true)
-
+    setRefreshing(true)
     try {
-      const res = await fetch(
-        `${API_URL}/buyer/overview?email=${encodeURIComponent(email)}`,
-        {
-          credentials: "include",
-          headers: { "x-user-email": email },
-          cache: "no-store",
-        }
-      )
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        throw new Error(json?.message || "Failed to load buyer overview.")
-      }
-      setData(json.data)
+      setData(await fetchBuyerOverview())
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Could not load buyer overview."
       )
     } finally {
-      setLoading(false)
       setRefreshing(false)
     }
-  }
+  }, [session?.user?.email])
 
   useEffect(() => {
-    if (sessionLoading) return
-    loadOverview(false)
+    if (sessionLoading || !session?.user?.email) return
+
+    let cancelled = false
+    const loadInitialOverview = async () => {
+      try {
+        const overview = await fetchBuyerOverview()
+        if (!cancelled) setData(overview)
+      } catch (err) {
+        if (!cancelled) {
+          toast.error(
+            err instanceof Error
+              ? err.message
+              : "Could not load buyer overview."
+          )
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    void loadInitialOverview()
+    return () => {
+      cancelled = true
+    }
   }, [session?.user?.email, sessionLoading])
 
   const kpis = data?.kpis
+  const showLoading = sessionLoading || Boolean(session?.user?.email && loading)
 
   const kpiCards = [
     {
@@ -154,7 +170,7 @@ export default function BuyerOverviewPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => loadOverview(true)}
+            onClick={() => loadOverview()}
             disabled={refreshing}
             className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
           >
@@ -173,7 +189,7 @@ export default function BuyerOverviewPage() {
         </div>
       }
     >
-      {loading ? (
+      {showLoading ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white py-24 text-slate-500">
           <Loader2 className="h-7 w-7 animate-spin text-[#0b3b42]" />
           <p className="mt-2.5 text-xs font-medium">

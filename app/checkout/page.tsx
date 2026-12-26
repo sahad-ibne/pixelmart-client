@@ -120,12 +120,8 @@ function CheckoutContent() {
       const res = await fetch(`${API_URL}/payments/create-checkout-session`, {
         method: "POST",
         credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-User-Email": session.user.email,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          buyerEmail: session.user.email,
           items: products.map((product) => product._id),
         }),
       })

@@ -76,14 +76,10 @@ export default function BuyerDownloadsPage() {
     const loadDownloads = async () => {
       setLoading(true)
       try {
-        const res = await fetch(
-          `${API_URL}/buyer/downloads?email=${encodeURIComponent(buyerEmail)}`,
-          {
-            credentials: "include",
-            cache: "no-store",
-            headers: { "X-User-Email": buyerEmail },
-          }
-        )
+        const res = await fetch(`${API_URL}/buyer/downloads`, {
+          credentials: "include",
+          cache: "no-store",
+        })
         const json = await res.json().catch(() => ({}))
         if (!res.ok) {
           throw new Error(json?.message || "Failed to load downloads.")
@@ -125,14 +121,10 @@ export default function BuyerDownloadsPage() {
     setDownloadingId(order.productId)
 
     try {
-      const res = await fetch(
-        `${API_URL}/buyer/downloads/${order.productId}`,
-        {
-          method: "GET",
-          credentials: "include",
-          headers: { "X-User-Email": buyerEmail },
-        }
-      )
+      const res = await fetch(`${API_URL}/buyer/downloads/${order.productId}`, {
+        method: "GET",
+        credentials: "include",
+      })
 
       if (!res.ok) {
         const json = await res.json().catch(() => ({}))
@@ -251,8 +243,8 @@ export default function BuyerDownloadsPage() {
                 No downloadable purchases yet
               </h3>
               <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-500">
-                Completed purchases will appear here automatically after
-                Stripe payment verification.
+                Completed purchases will appear here automatically after Stripe
+                payment verification.
               </p>
               <Link
                 href="/products"
