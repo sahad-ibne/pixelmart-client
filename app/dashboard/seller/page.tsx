@@ -1,8 +1,9 @@
 "use client"
 
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import DashboardShell from "@/components/dashboard/DashboardShell"
+import { authClient } from "@/lib/auth-client"
 import {
   BarChart3,
   CheckCircle2,
@@ -23,7 +24,7 @@ interface SellerProduct {
   category: string
   regularPrice: number
   discountPrice?: number
-  status: "Pending" | "Approved" | "Rejected" | "Archived"
+  status: "Pending" | "Approved" | "Rejected"
   salesCount?: number
   rating?: number
   createdAt?: string
@@ -36,54 +37,84 @@ interface MonthlyPoint {
 }
 
 interface SellerOverviewResponse {
-  stats?: {
+  stats: {
     totalProducts: number
     approvedProducts: number
     pendingProducts: number
     rejectedProducts: number
     totalSales: number
     grossRevenue: number
+    platformCommission: number
     estimatedEarnings: number
     averageRating: number
   }
-  monthly?: MonthlyPoint[]
-  bestSelling?: SellerProduct[]
-  products?: SellerProduct[]
+  monthly: MonthlyPoint[]
+  bestSelling: SellerProduct[]
 }
 
 export default function SellerDashboardPage() {
+  const { data: session, isPending: sessionLoading } = authClient.useSession()
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [data, setData] = useState<SellerOverviewResponse | null>(null)
+  const [requestError, setRequestError] = useState<{
+    email: string
+    message: string
+  } | null>(null)
+  const [loadedData, setLoadedData] = useState<{
+    email: string
+    data: SellerOverviewResponse
+  } | null>(null)
 
   const user = {
-    name: "Seller Account",
-    email: "seller@pixelmart.local",
+    name: session?.user?.name || "Seller Account",
+    email: session?.user?.email || "",
     role: "seller" as const,
+    image: session?.user?.image || undefined,
   }
 
+  const email = session?.user?.email
+  const data =
+    loadedData && loadedData.email === email ? loadedData.data : null
+  const error =
+    !sessionLoading && !email
+      ? "Please sign in to view your seller overview."
+      : requestError && requestError.email === email
+        ? requestError.message
+        : null
+  const isLoading = sessionLoading || (!!email && loading)
+
   useEffect(() => {
+    if (sessionLoading || !email) return
+
     let cancelled = false
 
     const loadOverview = async () => {
       setLoading(true)
-      setError(null)
+      setRequestError(null)
       try {
         const res = await fetch(`${API_URL}/seller/dashboard`, {
           credentials: "include",
+          cache: "no-store",
         })
+        const json = await res.json().catch(() => ({}))
         if (!res.ok) {
-          throw new Error("Could not load seller overview from database.")
+          throw new Error(
+            json?.message || "Could not load seller overview from database."
+          )
         }
-        const json = await res.json()
+        if (!json?.data?.stats || !Array.isArray(json.data.monthly)) {
+          throw new Error("The seller overview response was incomplete.")
+        }
         if (!cancelled) {
-          setData(json?.data || json || null)
+          setLoadedData({ email, data: json.data })
         }
       } catch (err) {
         if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : "Failed to load overview."
-          )
+          setLoadedData(null)
+          setRequestError({
+            email,
+            message:
+              err instanceof Error ? err.message : "Failed to load overview.",
+          })
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -94,52 +125,11 @@ export default function SellerDashboardPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [email, sessionLoading])
 
-  const stats = useMemo(() => {
-    const products = Array.isArray(data?.products) ? data.products : []
-    const approvedFromList = products.filter(
-      (p) => p.status === "Approved"
-    ).length
-    const pendingFromList = products.filter(
-      (p) => p.status === "Pending"
-    ).length
-    const rejectedFromList = products.filter(
-      (p) => p.status === "Rejected"
-    ).length
-    const grossFromList = products.reduce((sum, p) => {
-      const price =
-        typeof p.discountPrice === "number" && p.discountPrice < p.regularPrice
-          ? p.discountPrice
-          : p.regularPrice
-      return sum + price * (p.salesCount || 0)
-    }, 0)
-
-    return {
-      totalProducts: data?.stats?.totalProducts ?? products.length,
-      approvedProducts: data?.stats?.approvedProducts ?? approvedFromList,
-      pendingProducts: data?.stats?.pendingProducts ?? pendingFromList,
-      rejectedProducts: data?.stats?.rejectedProducts ?? rejectedFromList,
-      totalSales:
-        data?.stats?.totalSales ??
-        products.reduce((sum, p) => sum + (p.salesCount || 0), 0),
-      estimatedEarnings:
-        data?.stats?.estimatedEarnings ??
-        Number((grossFromList * 0.9).toFixed(2)),
-      averageRating: data?.stats?.averageRating ?? 0,
-    }
-  }, [data])
-
-  const monthly = Array.isArray(data?.monthly) ? data.monthly : []
-  const bestSelling = useMemo(() => {
-    if (Array.isArray(data?.bestSelling) && data.bestSelling.length > 0) {
-      return data.bestSelling.slice(0, 5)
-    }
-    const products = Array.isArray(data?.products) ? data.products : []
-    return [...products]
-      .sort((a, b) => (b.salesCount || 0) - (a.salesCount || 0))
-      .slice(0, 5)
-  }, [data])
+  const stats = data?.stats
+  const monthly = data?.monthly ?? []
+  const bestSelling = data?.bestSelling ?? []
 
   const maxMonthlyGross = Math.max(
     1,
@@ -163,8 +153,7 @@ export default function SellerDashboardPage() {
     >
       {error && (
         <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-          {error} Showing live zeros until the seller dashboard endpoint is
-          connected.
+          {error}
         </div>
       )}
 
@@ -176,7 +165,7 @@ export default function SellerDashboardPage() {
             <Package className="h-4 w-4 text-[#0b3b42]" />
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900">
-            {loading ? "—" : stats.totalProducts}
+            {isLoading || !stats ? "—" : stats.totalProducts}
           </p>
         </div>
 
@@ -186,7 +175,7 @@ export default function SellerDashboardPage() {
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900">
-            {loading ? "—" : stats.approvedProducts}
+            {isLoading || !stats ? "—" : stats.approvedProducts}
           </p>
         </div>
 
@@ -196,7 +185,7 @@ export default function SellerDashboardPage() {
             <Clock className="h-4 w-4 text-amber-500" />
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900">
-            {loading ? "—" : stats.pendingProducts}
+            {isLoading || !stats ? "—" : stats.pendingProducts}
           </p>
         </div>
 
@@ -206,20 +195,40 @@ export default function SellerDashboardPage() {
             <XCircle className="h-4 w-4 text-rose-500" />
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900">
-            {loading ? "—" : stats.rejectedProducts}
+            {isLoading || !stats ? "—" : stats.rejectedProducts}
           </p>
         </div>
       </div>
 
       {/* Sales, Estimated Earnings & Rating */}
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>Total Sales</span>
             <BarChart3 className="h-4 w-4 text-[#0b3b42]" />
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900">
-            {loading ? "—" : stats.totalSales}
+            {isLoading || !stats ? "—" : stats.totalSales}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Gross Sales</span>
+            <DollarSign className="h-4 w-4 text-[#0b3b42]" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900">
+            {isLoading || !stats ? "—" : `$${stats.grossRevenue.toFixed(2)}`}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>Platform Commission (10%)</span>
+            <DollarSign className="h-4 w-4 text-amber-500" />
+          </div>
+          <p className="mt-2 text-2xl font-bold text-slate-900">
+            {isLoading || !stats ? "—" : `$${stats.platformCommission.toFixed(2)}`}
           </p>
         </div>
 
@@ -229,7 +238,7 @@ export default function SellerDashboardPage() {
             <DollarSign className="h-4 w-4 text-emerald-600" />
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900">
-            {loading ? "—" : `$${stats.estimatedEarnings.toFixed(2)}`}
+            {isLoading || !stats ? "—" : `$${stats.estimatedEarnings.toFixed(2)}`}
           </p>
         </div>
 
@@ -239,7 +248,7 @@ export default function SellerDashboardPage() {
             <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
           </div>
           <p className="mt-2 text-2xl font-bold text-slate-900">
-            {loading
+            {isLoading || !stats
               ? "—"
               : stats.averageRating > 0
                 ? stats.averageRating.toFixed(1)
@@ -272,7 +281,15 @@ export default function SellerDashboardPage() {
             </div>
           </div>
 
-          {monthly.length === 0 ? (
+          {isLoading ? (
+            <div className="mt-6 flex h-52 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-500">
+              Loading verified sales...
+            </div>
+          ) : !data ? (
+            <div className="mt-6 flex h-52 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-500">
+              Seller overview data is unavailable.
+            </div>
+          ) : monthly.length === 0 ? (
             <div className="mt-6 flex h-52 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-500">
               No monthly sales records yet.
             </div>
@@ -321,7 +338,15 @@ export default function SellerDashboardPage() {
             </Link>
           </div>
 
-          {bestSelling.length === 0 ? (
+          {isLoading ? (
+            <div className="mt-6 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-xs text-slate-500">
+              Loading verified sales...
+            </div>
+          ) : !data ? (
+            <div className="mt-6 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-xs text-slate-500">
+              Seller overview data is unavailable.
+            </div>
+          ) : bestSelling.length === 0 ? (
             <div className="mt-6 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center">
               <p className="text-sm font-medium text-slate-700">
                 No product sales yet
