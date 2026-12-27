@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Star, Sparkles, User } from "lucide-react"
+import { ArrowRight, Flame, ShoppingBag, Sparkles, Star, User } from "lucide-react"
 import Image from "next/image"
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
+const SERVER_ORIGIN = API_URL.replace(/\/api\/v1\/?$/, "")
 
 interface Product {
   _id: string
@@ -19,8 +20,14 @@ interface Product {
   creatorName: string
   averageRating?: number
   ratingCount?: number
+  salesCount?: number
   fileType?: string
   status?: "Pending" | "Approved" | "Rejected"
+}
+
+function resolveAssetUrl(path: string) {
+  if (/^https?:\/\//i.test(path)) return path
+  return `${SERVER_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`
 }
 
 function FeaturedProductCard({ product }: { product: Product }) {
@@ -43,7 +50,7 @@ function FeaturedProductCard({ product }: { product: Product }) {
           <Image
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            src={product.thumbnail}
+            src={resolveAssetUrl(product.thumbnail)}
             alt={product.title}
             onError={() => setImgError(true)}
             className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
@@ -95,7 +102,7 @@ function FeaturedProductCard({ product }: { product: Product }) {
 
             <div className="shrink-0 text-right">
               <span className="text-sm font-extrabold text-[#0b3b42]">
-                ${displayPrice}
+                ${Number(displayPrice).toFixed(2)}
               </span>
               {hasDiscount && (
                 <span className="ml-1.5 text-xs text-slate-400 line-through">
@@ -108,13 +115,19 @@ function FeaturedProductCard({ product }: { product: Product }) {
 
         {/* View Details CTA */}
         <div className="mt-4 border-t border-slate-100 pt-3">
-          <Link
-            href={`/products/${product._id}`}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0b3b42] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#092f35]"
-          >
-            <span>View Details</span>
-            <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
-          </Link>
+          <div className="flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#0b3b42]/5 px-2.5 py-2 text-[11px] font-bold text-[#0b3b42]">
+              <ShoppingBag className="h-3.5 w-3.5" />
+              {(product.salesCount || 0).toLocaleString()} sold
+            </span>
+            <Link
+              href={`/products/${product._id}`}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0b3b42] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#092f35]"
+            >
+              <span>View Details</span>
+              <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
+            </Link>
+          </div>
         </div>
       </div>
     </article>
@@ -124,43 +137,46 @@ function FeaturedProductCard({ product }: { product: Product }) {
 export default function FeaturedProductsSection() {
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    let cancelled = false
+    const controller = new AbortController()
 
     const fetchFeatured = async () => {
       setLoading(true)
+      setError(null)
       try {
-        const res = await fetch(`${API_URL}/products?sort=popular&limit=6&page=1`)
-        if (!res.ok) {
-          if (!cancelled) setProducts([])
-          return
-        }
+        const res = await fetch(
+          `${API_URL}/products?sort=popular&limit=6&page=1`,
+          { signal: controller.signal }
+        )
         const json = await res.json()
-        const data = json?.data
-        const list: Product[] = Array.isArray(data?.products)
-          ? data.products
-          : Array.isArray(data)
-            ? data
-            : Array.isArray(json)
-              ? json
-              : []
-        if (!cancelled) setProducts(list.slice(0, 6))
-      } catch {
-        if (!cancelled) setProducts([])
+        if (!res.ok) {
+          throw new Error(json?.message || "Could not load trending products.")
+        }
+        if (!Array.isArray(json?.data?.products)) {
+          throw new Error("The trending products response was incomplete.")
+        }
+        setProducts(json.data.products.slice(0, 6))
+      } catch (err) {
+        if (controller.signal.aborted) return
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not load trending products."
+        )
+        setProducts([])
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!controller.signal.aborted) setLoading(false)
       }
     }
 
-    fetchFeatured()
-    return () => {
-      cancelled = true
-    }
+    void fetchFeatured()
+    return () => controller.abort()
   }, [])
 
   return (
-    <section className="relative overflow-hidden bg-slate-50/60 py-16">
+    <section className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50 to-[#f4f8f7] py-16 sm:py-20">
       {/* Subtle Dot Pattern */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.35]"
@@ -177,15 +193,15 @@ export default function FeaturedProductsSection() {
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0b3b42]/10 bg-white px-3 py-1.5 text-[11px] font-bold tracking-wider text-[#0b3b42] shadow-sm uppercase">
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              Curated picks
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold tracking-wider text-[#0b3b42] shadow-sm uppercase">
+              <Flame className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+              Buyer favorites
             </span>
             <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-              Featured products
+              Trending products
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              The strongest approved assets, selected for quality and popularity.
+              The most purchased approved assets, ranked by verified sales.
             </p>
           </div>
 
@@ -208,14 +224,20 @@ export default function FeaturedProductsSection() {
                 />
               ))}
             </div>
+          ) : error ? (
+            <div
+              role="alert"
+              className="rounded-2xl border border-rose-200 bg-rose-50 px-6 py-10 text-center text-sm text-rose-800"
+            >
+              {error}
+            </div>
           ) : products.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 px-6 py-14 text-center">
               <h3 className="text-lg font-bold text-slate-900">
-                No approved products yet
+                No trending products yet
               </h3>
               <p className="mt-1 text-sm text-slate-600">
-                Once an admin approves submitted products, up to 6 featured
-                items will appear here.
+                Approved products will appear here as customers purchase them.
               </p>
             </div>
           ) : (
