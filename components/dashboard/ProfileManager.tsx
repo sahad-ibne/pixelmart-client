@@ -64,7 +64,7 @@ export default function ProfileManager({
   approvedProducts = [],
   onSaved,
 }: ProfileManagerProps) {
-  const { data: session } = authClient.useSession()
+  const { data: session, refetch: refetchSession } = authClient.useSession()
   const [user, setUser] = useState<ProfileUser | null>(initialUser)
   const [products, setProducts] =
     useState<SellerApprovedProduct[]>(approvedProducts)
@@ -198,6 +198,21 @@ export default function ProfileManager({
       if (!updated) throw new Error("Server returned no updated profile.")
 
       syncForm(updated)
+      window.dispatchEvent(
+        new CustomEvent("pixelmart:profile-updated", { detail: updated })
+      )
+
+      // Keep Better Auth session name/image in sync so non-profile pages and Navbar stay fresh
+      try {
+        await authClient.updateUser({
+          name: updated.name,
+          image: updated.avatar || updated.image || undefined,
+        })
+        await refetchSession()
+      } catch {
+        // Live DB profile sync in DashboardShell still reflects the updated values.
+      }
+
       onSaved?.(updated)
       setFeedback({
         type: "success",

@@ -140,9 +140,28 @@ export default function DashboardShell({
   const [accountBlocked, setAccountBlocked] = useState(
     isBlocked ?? user.status === "Blocked"
   )
+  const [syncedProfile, setSyncedProfile] = useState<{
+    email: string
+    name?: string
+    image?: string
+  } | null>(null)
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
+
+  const displayName =
+    (syncedProfile?.email === user.email ? syncedProfile.name : undefined) ||
+    user.name
+  const rawDisplayImage =
+    syncedProfile?.email === user.email && syncedProfile.image !== undefined
+      ? syncedProfile.image
+      : user.image
+  const displayImage =
+    rawDisplayImage && rawDisplayImage !== failedImageUrl
+      ? rawDisplayImage
+      : undefined
 
   useEffect(() => {
-    if (typeof isBlocked === "boolean" || user.status) {
+    const email = user.email?.trim()
+    if (!email) {
       return
     }
 
@@ -150,34 +169,79 @@ export default function DashboardShell({
     const apiUrl =
       process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
 
-    const checkAccountStatus = () => {
-      fetch(`${apiUrl}/users/email/${encodeURIComponent(user.email)}`, {
+    const checkAccountProfile = () => {
+      fetch(`${apiUrl}/users/email/${encodeURIComponent(email)}`, {
         credentials: "include",
         cache: "no-store",
-        headers: { "X-User-Email": user.email },
+        headers: { "X-User-Email": email },
       })
         .then((response) => (response.ok ? response.json() : null))
         .then((json) => {
-          if (cancelled) return
+          if (cancelled || !json) return
           const account = json?.data || json
-          setAccountBlocked(
-            account?.accountStatus === "blocked" ||
-              account?.status === "Blocked"
-          )
+          if (typeof isBlocked !== "boolean" && !user.status) {
+            setAccountBlocked(
+              account?.accountStatus === "blocked" ||
+                account?.status === "Blocked"
+            )
+          }
+          if (account && typeof account === "object") {
+            setSyncedProfile({
+              email: user.email,
+              name:
+                typeof account.name === "string" && account.name.trim()
+                  ? account.name.trim()
+                  : undefined,
+              image:
+                typeof account.image === "string"
+                  ? account.image.trim()
+                  : typeof account.avatar === "string"
+                    ? account.avatar.trim()
+                    : undefined,
+            })
+          }
         })
         .catch(() => {
-          if (!cancelled) setAccountBlocked(false)
+          if (!cancelled && typeof isBlocked !== "boolean" && !user.status) {
+            setAccountBlocked(false)
+          }
         })
     }
 
-    checkAccountStatus()
-    const intervalId = window.setInterval(checkAccountStatus, 10_000)
-    window.addEventListener("focus", checkAccountStatus)
+    const handleProfileUpdated = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ name?: string; avatar?: string; image?: string }>
+      ).detail
+      if (!detail || cancelled) return
+      setSyncedProfile({
+        email: user.email,
+        name:
+          typeof detail.name === "string" && detail.name.trim()
+            ? detail.name.trim()
+            : undefined,
+        image:
+          typeof detail.avatar === "string"
+            ? detail.avatar.trim()
+            : typeof detail.image === "string"
+              ? detail.image.trim()
+              : undefined,
+      })
+      setFailedImageUrl(null)
+    }
+
+    checkAccountProfile()
+    const intervalId = window.setInterval(checkAccountProfile, 10_000)
+    window.addEventListener("focus", checkAccountProfile)
+    window.addEventListener("pixelmart:profile-updated", handleProfileUpdated)
 
     return () => {
       cancelled = true
       window.clearInterval(intervalId)
-      window.removeEventListener("focus", checkAccountStatus)
+      window.removeEventListener("focus", checkAccountProfile)
+      window.removeEventListener(
+        "pixelmart:profile-updated",
+        handleProfileUpdated
+      )
     }
   }, [isBlocked, user.email, user.status])
 
@@ -286,22 +350,25 @@ export default function DashboardShell({
       {/* Bottom Profile + Sign Out */}
       <div className="border-t border-white/10 p-3">
         <div className="flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-2.5 py-2.5 ring-1 ring-white/[0.06]">
-          {user.image ? (
+          {displayImage ? (
             <Image
+              key={displayImage}
               width={36}
               height={36}
-              src={user.image}
-              alt={user.name}
+              src={displayImage}
+              alt={displayName}
+              unoptimized
+              onError={() => setFailedImageUrl(displayImage)}
               className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-white/15"
             />
           ) : (
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0b3b42] text-xs font-bold text-amber-300 ring-1 ring-white/15">
-              {user.name.slice(0, 1).toUpperCase()}
+              {(displayName || user.email || "U").slice(0, 1).toUpperCase()}
             </div>
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold text-white">
-              {user.name}
+              {displayName}
             </p>
             <p className="truncate text-[11px] text-slate-400">{user.email}</p>
           </div>
