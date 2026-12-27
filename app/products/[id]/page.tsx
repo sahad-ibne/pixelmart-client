@@ -206,9 +206,10 @@ export default function ProductDetailsPage() {
 
   const finalPrice = hasDiscount ? product.discountPrice : product.regularPrice
   const reviews = Array.isArray(product.reviews) ? product.reviews : []
-  const sellerProfileHref = product.sellerId
-    ? `/sellers/${product.sellerId}`
-    : `/products?q=${encodeURIComponent(product.creatorName)}`
+  const sellerIdentifier = product.sellerId || product.creatorEmail
+  const sellerProfileHref = sellerIdentifier
+    ? `/sellers/${encodeURIComponent(sellerIdentifier)}`
+    : "/products"
 
   return (
     <main className="min-h-screen bg-white">
