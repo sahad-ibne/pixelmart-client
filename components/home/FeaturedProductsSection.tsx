@@ -2,7 +2,14 @@
 
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Flame, ShoppingBag, Sparkles, Star, User } from "lucide-react"
+import {
+  ArrowRight,
+  Flame,
+  ShoppingBag,
+  Sparkles,
+  Star,
+  User,
+} from "lucide-react"
 import Image from "next/image"
 
 const API_URL =
@@ -82,7 +89,8 @@ function FeaturedProductCard({ product }: { product: Product }) {
             </h3>
 
             {/* Rating */}
-            {typeof product.averageRating === "number" && product.averageRating > 0 ? (
+            {typeof product.averageRating === "number" &&
+            product.averageRating > 0 ? (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                 {product.averageRating.toFixed(1)}
@@ -193,12 +201,12 @@ export default function FeaturedProductsSection() {
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold tracking-wider text-[#0b3b42] shadow-sm uppercase">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold tracking-wider text-[#0b3b42] uppercase shadow-sm">
               <Flame className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
               Buyer favorites
             </span>
             <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-              Trending products
+              Trending <span className="text-amber-500">products</span>
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               The most purchased approved assets, ranked by verified sales.

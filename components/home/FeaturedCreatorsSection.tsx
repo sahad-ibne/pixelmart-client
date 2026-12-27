@@ -158,12 +158,12 @@ export default function FeaturedCreatorsSection() {
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0b3b42]/10 bg-white px-3 py-1.5 text-[11px] font-bold tracking-wider text-[#0b3b42] shadow-sm uppercase">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0b3b42]/10 bg-white px-3 py-1.5 text-[11px] font-bold tracking-wider text-[#0b3b42] uppercase shadow-sm">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
               Made by independent creators
             </span>
             <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-              Meet the creators
+              Meet the <span className="text-amber-500">creators</span>
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               Discover the people publishing standout digital resources on

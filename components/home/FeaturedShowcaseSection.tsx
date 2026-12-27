@@ -189,11 +189,11 @@ export default function FeaturedShowcaseSection() {
               Curated for you
             </span>
             <h2 className="mt-3 text-3xl font-black tracking-tight text-white sm:text-4xl">
-              Featured products
+              Featured <span className="text-amber-500">products</span>
             </h2>
             <p className="mt-2 max-w-xl text-sm leading-6 text-slate-200/80">
-              Discover six standout digital products, freshly approved and
-              ready to make your next idea happen.
+              Discover six standout digital products, freshly approved and ready
+              to make your next idea happen.
             </p>
           </div>
           <Link
