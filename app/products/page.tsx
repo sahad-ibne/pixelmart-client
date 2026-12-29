@@ -10,11 +10,11 @@ import {
   FileArchive,
   PackageSearch,
   RotateCcw,
-  Search,
   SlidersHorizontal,
   Star,
   User,
 } from "lucide-react"
+import ProductSearch from "@/components/shared/ProductSearch"
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
@@ -304,29 +304,12 @@ function ProductsContent() {
               </p>
             </div>
 
-            <form
-              onSubmit={(event) => {
-                event.preventDefault()
-                const form = new FormData(event.currentTarget)
-                updateParams({ q: String(form.get("q") || "") })
-              }}
-              className="flex w-full items-center rounded-xl border border-slate-200 bg-[#fafaf7] p-1.5 lg:max-w-md"
-            >
-              <Search className="ml-2 h-4 w-4 shrink-0 text-slate-400" />
-              <input
-                name="q"
-                defaultValue={search}
-                key={search}
-                placeholder="Search products..."
-                className="min-w-0 flex-1 px-2 py-2 text-sm text-slate-900 outline-none"
-              />
-              <button
-                type="submit"
-                className="rounded-lg bg-[#0b3b42] px-3.5 py-2 text-xs font-bold text-white"
-              >
-                Search
-              </button>
-            </form>
+            <ProductSearch
+              initialValue={search}
+              placeholder="Search by product, creator, software, or asset type..."
+              onSearch={(keyword) => updateParams({ q: keyword })}
+              className="lg:max-w-md"
+            />
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -531,7 +514,9 @@ function ProductsContent() {
                   No matching products found
                 </h2>
                 <p className="mt-2 max-w-md text-sm text-slate-600">
-                  Try changing your search or removing one or more filters.
+                  {search
+                    ? `We couldn't find products for "${search}". Try another keyword or remove one or more filters.`
+                    : "Try changing your search or removing one or more filters."}
                 </p>
                 {(activeFilterCount > 0 || search) && (
                   <button

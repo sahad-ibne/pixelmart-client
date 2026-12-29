@@ -14,7 +14,7 @@ import {
   CheckCircle2,
   ExternalLink,
 } from "lucide-react"
-// import ProductSearch from "@/components/shared/ProductSearch"
+import ProductSearch from "@/components/shared/ProductSearch"
 
 type AssetTabId =
   "ui-kits" | "templates" | "3d" | "graphics" | "icons" | "fonts"
@@ -236,11 +236,11 @@ export default function HeroSection() {
             transition={{ duration: 0.4, delay: 0.16 }}
             className="mx-auto mt-6 max-w-xl"
           >
-            {/* <ProductSearch
+            <ProductSearch
               placeholder="Search by product, creator, Figma, React, or asset type..."
               buttonText="Search"
               className="border-slate-900/10 shadow-[0_14px_35px_rgba(15,23,42,0.14)]"
-            /> */}
+            />
           </motion.div>
 
           {/* CTA Buttons */}
