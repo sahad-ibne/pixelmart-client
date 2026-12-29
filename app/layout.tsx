@@ -6,6 +6,7 @@ import { ToastContainer } from "react-toastify"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 import PublicNavbar from "@/components/shared/PublicNavbar"
+import FloatingAIChat from "@/components/shared/FloatingAIChat"
 import { CartProvider } from "@/context/CartContext"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
@@ -36,6 +37,7 @@ export default function RootLayout({
           <CartProvider>
             <PublicNavbar />
             {children}
+            <FloatingAIChat />
             <ToastContainer
             position="top-right"
             autoClose={3500}
