@@ -1,3 +1,5 @@
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
+
 export type DashboardRole = "Buyer" | "Seller" | "Admin"
 
 export function normalizeDashboardRole(value?: string | null): DashboardRole {
@@ -21,7 +23,7 @@ export async function fetchDashboardRole(
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
 
   try {
-    const response = await fetch(
+    const response = await authenticatedFetch(
       `${apiUrl}/users/email/${encodeURIComponent(email)}`,
       { credentials: "include", cache: "no-store" }
     )

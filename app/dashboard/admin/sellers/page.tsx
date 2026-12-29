@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react"
 import Image from "next/image"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { toast } from "react-toastify"
 import {
   Ban,
@@ -154,7 +155,7 @@ export default function AdminSellerApplicationsPage() {
     setError(null)
 
     try {
-      const res = await fetch(`${API_URL}/seller-applications`, {
+      const res = await authenticatedFetch(`${API_URL}/seller-applications`, {
         credentials: "include",
         cache: "no-store",
       })
@@ -183,7 +184,7 @@ export default function AdminSellerApplicationsPage() {
 
     const fetchInitial = async () => {
       try {
-        const res = await fetch(`${API_URL}/seller-applications`, {
+        const res = await authenticatedFetch(`${API_URL}/seller-applications`, {
           credentials: "include",
           cache: "no-store",
         })
@@ -259,7 +260,7 @@ export default function AdminSellerApplicationsPage() {
 
     setBusyId(app._id)
     try {
-      const res = await fetch(
+      const res = await authenticatedFetch(
         `${API_URL}/seller-applications/${app._id}/review`,
         {
           method: "PATCH",

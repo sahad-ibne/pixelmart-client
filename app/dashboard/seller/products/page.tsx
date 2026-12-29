@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { toast } from "react-toastify"
 import {
   CheckCircle2,
@@ -106,8 +107,8 @@ export default function SellerProductsPage() {
     const fetchProducts = async () => {
       setLoading(true)
       try {
-        const res = await fetch(
-          `${API_URL}/products?creatorEmail=${encodeURIComponent(email)}&limit=100`,
+        const res = await authenticatedFetch(
+          `${API_URL}/products/mine?limit=100`,
           { credentials: "include" }
         )
         const json = await res.json().catch(() => ({}))

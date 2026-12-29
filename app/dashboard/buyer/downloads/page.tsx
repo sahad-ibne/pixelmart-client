@@ -15,6 +15,7 @@ import {
 import { toast } from "react-toastify"
 import { authClient } from "@/lib/auth-client"
 import DashboardShell from "@/components/dashboard/DashboardShell"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
@@ -76,7 +77,7 @@ export default function BuyerDownloadsPage() {
     const loadDownloads = async () => {
       setLoading(true)
       try {
-        const res = await fetch(`${API_URL}/buyer/downloads`, {
+        const res = await authenticatedFetch(`${API_URL}/buyer/downloads`, {
           credentials: "include",
           cache: "no-store",
         })
@@ -121,10 +122,13 @@ export default function BuyerDownloadsPage() {
     setDownloadingId(order.productId)
 
     try {
-      const res = await fetch(`${API_URL}/buyer/downloads/${order.productId}`, {
-        method: "GET",
-        credentials: "include",
-      })
+      const res = await authenticatedFetch(
+        `${API_URL}/buyer/downloads/${order.productId}`,
+        {
+          method: "GET",
+          credentials: "include",
+        }
+      )
 
       if (!res.ok) {
         const json = await res.json().catch(() => ({}))

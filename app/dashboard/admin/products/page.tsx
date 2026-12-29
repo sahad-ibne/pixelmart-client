@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { toast } from "react-toastify"
 import { CheckCircle2, Clock, Loader2, Search, XCircle } from "lucide-react"
 import Image from "next/image"
@@ -83,9 +84,12 @@ export default function AdminProductsPage() {
   const fetchProducts = async () => {
     setLoading(true)
     try {
-      const res = await fetch(`${API_URL}/products/admin/all?limit=100`, {
-        credentials: "include",
-      })
+      const res = await authenticatedFetch(
+        `${API_URL}/products/admin/all?limit=100`,
+        {
+          credentials: "include",
+        }
+      )
       const json = await res.json().catch(() => ({}))
       if (!res.ok) {
         throw new Error(json?.message || "Failed to load products.")
@@ -112,7 +116,7 @@ export default function AdminProductsPage() {
   ) => {
     setUpdatingId(id)
     try {
-      const res = await fetch(`${API_URL}/products/${id}/status`, {
+      const res = await authenticatedFetch(`${API_URL}/products/${id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

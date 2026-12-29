@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { toast } from "react-toastify"
 import {
   ArrowUpRight,
@@ -62,7 +63,7 @@ function formatDate(dateStr?: string | null) {
 }
 
 async function fetchBuyerOverview(): Promise<BuyerOverviewData> {
-  const response = await fetch(`${API_URL}/buyer/overview`, {
+  const response = await authenticatedFetch(`${API_URL}/buyer/overview`, {
     credentials: "include",
     cache: "no-store",
   })

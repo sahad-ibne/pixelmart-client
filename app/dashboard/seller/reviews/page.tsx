@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import {
   ArrowLeft,
   ArrowRight,
@@ -120,10 +121,13 @@ export default function SellerReviewsPage() {
         if (productFilter) query.set("productId", productFilter)
         if (ratingFilter) query.set("rating", ratingFilter)
 
-        const response = await fetch(`${API_URL}/seller/reviews?${query}`, {
-          credentials: "include",
-          cache: "no-store",
-        })
+        const response = await authenticatedFetch(
+          `${API_URL}/seller/reviews?${query}`,
+          {
+            credentials: "include",
+            cache: "no-store",
+          }
+        )
         const json = await response.json().catch(() => ({}))
         if (!response.ok) {
           throw new Error(json?.message || "Could not load product reviews.")

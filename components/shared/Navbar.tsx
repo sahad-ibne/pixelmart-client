@@ -83,6 +83,7 @@ export default function Navbar() {
   const navLinks = [
     { label: "Home", href: "/" },
     { label: "Explore Products", href: "/products" },
+    { label: "AI Assistant", href: "/assistant" },
     { label: "Become a Seller", href: "/become-seller" },
   ]
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { toast } from "react-toastify"
 import {
   ArrowLeft,
@@ -108,7 +109,7 @@ export default function AdminReviewsPage() {
       setLoading(true)
       setError(null)
       try {
-        const response = await fetch(
+        const response = await authenticatedFetch(
           `${API_URL}/admin/reviews?page=${page}&limit=${PAGE_SIZE}`,
           {
             credentials: "include",
@@ -167,7 +168,7 @@ export default function AdminReviewsPage() {
 
     setRemovingId(removeTarget._id)
     try {
-      const response = await fetch(
+      const response = await authenticatedFetch(
         `${API_URL}/admin/reviews/${removeTarget._id}`,
         {
           method: "DELETE",

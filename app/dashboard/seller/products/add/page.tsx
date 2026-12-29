@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { toast } from "react-toastify"
 import {
   ArrowLeft,
@@ -282,18 +283,11 @@ export default function AddProductPage() {
       previewFiles.forEach((f) => formData.append("previewImages", f))
       if (productFile) formData.append("productFile", productFile)
 
-      if (session?.user?.email) {
-        formData.append("sellerEmail", session.user.email)
-      }
-
       // Note: Do NOT send status from client as "Approved";
       // backend must always force status = "Pending" on creation.
-      const res = await fetch(`${API_URL}/products`, {
+      const res = await authenticatedFetch(`${API_URL}/products`, {
         method: "POST",
         credentials: "include",
-        headers: session?.user?.email
-          ? { "X-User-Email": session.user.email }
-          : undefined,
         body: formData,
       })
 

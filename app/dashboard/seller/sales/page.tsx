@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react"
 
 const API_URL =
@@ -78,7 +79,7 @@ export default function SellerSalesPage() {
       setLoading(true)
       setRequestError(null)
       try {
-        const response = await fetch(
+        const response = await authenticatedFetch(
           `${API_URL}/seller/earnings?page=${page}&limit=${PAGE_SIZE}`,
           { credentials: "include", cache: "no-store" }
         )

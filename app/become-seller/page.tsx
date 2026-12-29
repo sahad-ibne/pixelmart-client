@@ -10,6 +10,7 @@ import {
   Store,
   XCircle,
 } from "lucide-react"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 
 type AppStatus = "Pending" | "Approved" | "Rejected"
 
@@ -57,7 +58,7 @@ export default function BecomeSellerPage() {
     let active = true
     const fetchStatus = async () => {
       try {
-        const res = await fetch(`${API_URL}/seller-applications/me`, {
+        const res = await authenticatedFetch(`${API_URL}/seller-applications/me`, {
           credentials: "include",
         })
         if (res.status === 401) {
@@ -70,8 +71,14 @@ export default function BecomeSellerPage() {
             setApplication(json.data)
           }
         }
-      } catch {
-        // Ignore initial empty state
+      } catch (requestError) {
+        if (
+          active &&
+          requestError instanceof Error &&
+          requestError.message === "Please sign in to continue."
+        ) {
+          setError("Please log in as a buyer to apply.")
+        }
       } finally {
         if (active) setLoading(false)
       }
@@ -95,7 +102,7 @@ export default function BecomeSellerPage() {
     setSuccess(null)
 
     try {
-      const res = await fetch(`${API_URL}/seller-applications`, {
+      const res = await authenticatedFetch(`${API_URL}/seller-applications`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

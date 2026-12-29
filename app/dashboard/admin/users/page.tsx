@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { toast } from "react-toastify"
 import {
   Ban,
@@ -58,7 +59,7 @@ export default function AdminUsersPage() {
     else setLoading(true)
 
     try {
-      const res = await fetch(`${API_URL}/admin/users`, {
+      const res = await authenticatedFetch(`${API_URL}/admin/users`, {
         credentials: "include",
         cache: "no-store",
       })
@@ -118,12 +119,15 @@ export default function AdminUsersPage() {
 
     setBusyId(userRow._id)
     try {
-      const res = await fetch(`${API_URL}/admin/users/${userRow._id}/role`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ role: nextRole }),
-      })
+      const res = await authenticatedFetch(
+        `${API_URL}/admin/users/${userRow._id}/role`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ role: nextRole }),
+        }
+      )
       const json = await res.json().catch(() => ({}))
       if (!res.ok) {
         throw new Error(json?.message || "Failed to update role.")
@@ -159,12 +163,15 @@ export default function AdminUsersPage() {
 
     setBusyId(userRow._id)
     try {
-      const res = await fetch(`${API_URL}/admin/users/${userRow._id}/status`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ accountStatus: nextStatus }),
-      })
+      const res = await authenticatedFetch(
+        `${API_URL}/admin/users/${userRow._id}/status`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ accountStatus: nextStatus }),
+        }
+      )
       const json = await res.json().catch(() => ({}))
       if (!res.ok) {
         throw new Error(json?.message || "Failed to update status.")

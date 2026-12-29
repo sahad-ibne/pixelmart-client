@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react"
 import Image from "next/image"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { toast } from "react-toastify"
 import {
   Card,
@@ -409,10 +410,13 @@ export default function AdminOrdersPage() {
         if (statusFilter !== "All") params.set("status", statusFilter)
         if (debouncedSearch) params.set("search", debouncedSearch)
 
-        const res = await fetch(`${API_URL}/admin/orders?${params.toString()}`, {
-          credentials: "include",
-          cache: "no-store",
-        })
+        const res = await authenticatedFetch(
+          `${API_URL}/admin/orders?${params.toString()}`,
+          {
+            credentials: "include",
+            cache: "no-store",
+          }
+        )
         const json = await res.json().catch(() => ({}))
         if (!res.ok) {
           throw new Error(json?.message || "Failed to load orders.")
@@ -451,10 +455,13 @@ export default function AdminOrdersPage() {
       setDetailsLoading(true)
       setDetailsError(null)
       try {
-        const res = await fetch(`${API_URL}/admin/orders/${selectedOrderId}`, {
-          credentials: "include",
-          cache: "no-store",
-        })
+        const res = await authenticatedFetch(
+          `${API_URL}/admin/orders/${selectedOrderId}`,
+          {
+            credentials: "include",
+            cache: "no-store",
+          }
+        )
         const json = await res.json().catch(() => ({}))
         if (!res.ok) {
           throw new Error(json?.message || "Failed to load order details.")

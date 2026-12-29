@@ -25,6 +25,7 @@ import {
 } from "lucide-react"
 import { toast } from "react-toastify"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { useCart } from "@/context/CartContext"
 import {
   Card,
@@ -335,14 +336,17 @@ function CheckoutContent() {
 
     setSubmitting(true)
     try {
-      const res = await fetch(`${API_URL}/payments/create-checkout-session`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: products.map((product) => product._id),
-        }),
-      })
+      const res = await authenticatedFetch(
+        `${API_URL}/payments/create-checkout-session`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: products.map((product) => product._id),
+          }),
+        }
+      )
       const json = await res.json().catch(() => ({}))
       if (!res.ok) {
         throw new Error(json?.message || "Could not start Stripe checkout.")

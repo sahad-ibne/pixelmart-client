@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { toast } from "react-toastify"
 import {
   Area,
@@ -97,7 +98,7 @@ export default function AdminOverviewPage() {
     else setLoading(true)
 
     try {
-      const res = await fetch(`${API_URL}/admin/overview`, {
+      const res = await authenticatedFetch(`${API_URL}/admin/overview`, {
         credentials: "include",
         cache: "no-store",
       })

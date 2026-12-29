@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import {
   BarChart3,
   CheckCircle2,
@@ -91,7 +92,7 @@ export default function SellerDashboardPage() {
       setLoading(true)
       setRequestError(null)
       try {
-        const res = await fetch(`${API_URL}/seller/dashboard`, {
+        const res = await authenticatedFetch(`${API_URL}/seller/dashboard`, {
           credentials: "include",
           cache: "no-store",
         })

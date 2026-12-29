@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import {
   CheckCircle2,
   Clock,
@@ -58,7 +59,7 @@ function BuyerOrdersContent() {
       setLoading(true)
       setOrdersError(null)
       try {
-        const response = await fetch(`${API_URL}/buyer/orders`, {
+        const response = await authenticatedFetch(`${API_URL}/buyer/orders`, {
           credentials: "include",
           cache: "no-store",
           signal: controller.signal,
@@ -113,7 +114,7 @@ function BuyerOrdersContent() {
       setVerificationMessage("Confirming your payment with Stripe...")
 
       try {
-        const response = await fetch(
+        const response = await authenticatedFetch(
           `${API_URL}/payments/verify-checkout-session`,
           {
             method: "POST",

@@ -8,6 +8,7 @@ import { FcGoogle } from "react-icons/fc"
 import { ShieldCheck, Sparkles } from "lucide-react"
 import { toast } from "react-toastify"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
@@ -106,7 +107,7 @@ export default function SignUpPage() {
       const trimmedName = name.trim()
       const trimmedImage = image.trim()
 
-      const { data, error } = await authClient.signUp.email({
+      const { error } = await authClient.signUp.email({
         name: trimmedName,
         email: normalizedEmail,
         password,
@@ -118,15 +119,9 @@ export default function SignUpPage() {
         return
       }
 
-      const syncRes = await fetch(`${API_URL}/users`, {
+      const syncRes = await authenticatedFetch(`${API_URL}/users`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: trimmedName,
-          email: normalizedEmail,
-          image: trimmedImage,
-          authUserId: data?.user?.id,
-        }),
       })
 
       if (!syncRes.ok) {

@@ -26,6 +26,7 @@ import {
 } from "lucide-react"
 import Image from "next/image"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 
 export type DashboardRole = "buyer" | "seller" | "admin"
 
@@ -170,10 +171,9 @@ export default function DashboardShell({
       process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
 
     const checkAccountProfile = () => {
-      fetch(`${apiUrl}/users/email/${encodeURIComponent(email)}`, {
+      authenticatedFetch(`${apiUrl}/users/email/${encodeURIComponent(email)}`, {
         credentials: "include",
         cache: "no-store",
-        headers: { "X-User-Email": email },
       })
         .then((response) => (response.ok ? response.json() : null))
         .then((json) => {

@@ -5,6 +5,7 @@ import Link from "next/link"
 import Image from "next/image"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import {
   Camera,
   CheckCircle2,
@@ -108,7 +109,7 @@ export default function ProfileManager({
         const headers: HeadersInit = {}
         if (token) headers.Authorization = `Bearer ${token}`
 
-        const res = await fetch("/api/profile", {
+        const res = await authenticatedFetch("/api/profile", {
           headers,
           credentials: "include",
         })
@@ -182,7 +183,7 @@ export default function ProfileManager({
       }
       if (token) headers.Authorization = `Bearer ${token}`
 
-      const res = await fetch("/api/profile", {
+      const res = await authenticatedFetch("/api/profile", {
         method: "PATCH",
         headers,
         credentials: "include",

@@ -5,6 +5,7 @@ import Image from "next/image"
 import Link from "next/link"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import { toast } from "react-toastify"
 import {
   CheckCircle2,
@@ -171,12 +172,11 @@ export default function BuyerReviewsPage() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(
-        `${API_URL}/reviews/my?buyerEmail=${encodeURIComponent(buyerEmail)}`,
+      const res = await authenticatedFetch(
+        `${API_URL}/reviews/my`,
         {
           credentials: "include",
           cache: "no-store",
-          headers: { "X-User-Email": buyerEmail },
         }
       )
       const json = await res.json().catch(() => ({}))
@@ -266,16 +266,13 @@ export default function BuyerReviewsPage() {
 
     setSubmitting(true)
     try {
-      const res = await fetch(`${API_URL}/reviews`, {
+      const res = await authenticatedFetch(`${API_URL}/reviews`, {
         method: "POST",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          "X-User-Email": buyerEmail,
         },
         body: JSON.stringify({
-          buyerEmail,
-          reviewerName: session?.user?.name || buyerEmail.split("@")[0],
           productId: selectedProductId,
           rating,
           comment: trimmedComment,
@@ -330,15 +327,13 @@ export default function BuyerReviewsPage() {
 
     setSavingEdit(true)
     try {
-      const res = await fetch(`${API_URL}/reviews/${reviewId}`, {
+      const res = await authenticatedFetch(`${API_URL}/reviews/${reviewId}`, {
         method: "PATCH",
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          "X-User-Email": buyerEmail,
         },
         body: JSON.stringify({
-          buyerEmail,
           rating: editRating,
           comment: trimmedComment,
         }),
@@ -365,12 +360,11 @@ export default function BuyerReviewsPage() {
 
     setDeleting(true)
     try {
-      const res = await fetch(
-        `${API_URL}/reviews/${deleteTarget._id}?buyerEmail=${encodeURIComponent(buyerEmail)}`,
+      const res = await authenticatedFetch(
+        `${API_URL}/reviews/${deleteTarget._id}`,
         {
           method: "DELETE",
           credentials: "include",
-          headers: { "X-User-Email": buyerEmail },
         }
       )
       const json = await res.json().catch(() => ({}))

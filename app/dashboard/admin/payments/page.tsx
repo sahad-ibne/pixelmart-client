@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react"
 import DashboardShell from "@/components/dashboard/DashboardShell"
 import { authClient } from "@/lib/auth-client"
+import { authenticatedFetch } from "@/lib/authenticated-fetch"
 import {
   CheckCircle2,
   ChevronLeft,
@@ -120,11 +121,14 @@ export default function AdminPaymentsPage() {
       })
 
       try {
-        const response = await fetch(`${API_URL}/payments/admin?${params}`, {
-          credentials: "include",
-          cache: "no-store",
-          signal: controller.signal,
-        })
+        const response = await authenticatedFetch(
+          `${API_URL}/payments/admin?${params}`,
+          {
+            credentials: "include",
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        )
         const json = await response.json().catch(() => ({}))
         if (!response.ok) {
           throw new Error(json?.message || "Could not load payment records.")
