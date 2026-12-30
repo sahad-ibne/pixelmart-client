@@ -20,6 +20,44 @@ import {
   getDashboardHref,
 } from "@/lib/dashboard-role"
 
+function UserAvatar({
+  imageUrl,
+  name,
+  sizeClass,
+  size,
+}: {
+  imageUrl?: string | null
+  name?: string | null
+  sizeClass: string
+  size: number
+}) {
+  const [imageFailed, setImageFailed] = useState(false)
+  const initial = name?.trim().charAt(0).toUpperCase() || "U"
+
+  if (imageUrl && !imageFailed) {
+    return (
+      <Image
+        src={imageUrl}
+        alt={name ? `${name}'s profile photo` : "User profile photo"}
+        className={`${sizeClass} rounded-full border border-slate-200 object-cover`}
+        height={size}
+        width={size}
+        onError={() => setImageFailed(true)}
+      />
+    )
+  }
+
+  return (
+    <div
+      role="img"
+      aria-label={name ? `${name}'s profile photo` : "User profile photo"}
+      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full border border-slate-200 bg-[#0b3b42] text-sm font-semibold text-amber-300`}
+    >
+      {initial}
+    </div>
+  )
+}
+
 export default function Navbar() {
   const pathname = usePathname()
   const router = useRouter()
@@ -32,9 +70,8 @@ export default function Navbar() {
 
   const user = session?.user
   const isAuthenticated = Boolean(user) && !loggingOut
-  const fallbackRole = (
-    user as (typeof user & { role?: string }) | undefined
-  )?.role
+  const fallbackRole = (user as (typeof user & { role?: string }) | undefined)
+    ?.role
 
   // Fetch app-level role from backend users collection
   useEffect(() => {
@@ -46,11 +83,13 @@ export default function Navbar() {
     let cancelled = false
     const fetchRole = async () => {
       setRoleLoading(true)
-      fetchDashboardRole(email, fallbackRole).then((fetchedRole) => {
-        if (!cancelled) setRole(fetchedRole)
-      }).finally(() => {
-        if (!cancelled) setRoleLoading(false)
-      })
+      fetchDashboardRole(email, fallbackRole)
+        .then((fetchedRole) => {
+          if (!cancelled) setRole(fetchedRole)
+        })
+        .finally(() => {
+          if (!cancelled) setRoleLoading(false)
+        })
     }
 
     fetchRole()
@@ -140,19 +179,13 @@ export default function Navbar() {
               </Link>
 
               <div className="flex items-center gap-2 pl-1">
-                {user.image ? (
-                  <Image
-                    height={36}
-                    width={36}
-                    src={user.image}
-                    alt={user.name || "User"}
-                    className="h-9 w-9 rounded-full border border-slate-200 object-cover"
-                  />
-                ) : (
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0b3b42] text-sm font-semibold text-amber-300">
-                    {(user.name || user.email || "U").charAt(0).toUpperCase()}
-                  </div>
-                )}
+                <UserAvatar
+                  key={user.image || "no-image"}
+                  imageUrl={user.image}
+                  name={user.name}
+                  sizeClass="h-9 w-9"
+                  size={36}
+                />
 
                 <Link
                   href="/signin"
@@ -226,19 +259,13 @@ export default function Navbar() {
             ) : isAuthenticated && user ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-3 px-1">
-                  {user.image ? (
-                    <Image
-                      src={user.image}
-                      alt={user.name || "User"}
-                      className="h-10 w-10 rounded-full border border-slate-200 object-cover"
-                      height={40}
-                      width={40}
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0b3b42] text-sm font-semibold text-amber-300">
-                      {(user.name || user.email || "U").charAt(0).toUpperCase()}
-                    </div>
-                  )}
+                  <UserAvatar
+                    key={user.image || "no-image"}
+                    imageUrl={user.image}
+                    name={user.name}
+                    sizeClass="h-10 w-10"
+                    size={40}
+                  />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-slate-900">
                       {user.name || "PixelMart User"}
