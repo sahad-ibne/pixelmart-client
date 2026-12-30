@@ -5,6 +5,7 @@ import FeaturedCreatorsSection from "@/components/home/FeaturedCreatorsSection"
 import CustomerReviewsSection from "@/components/home/CustomerReviewsSection"
 import WhyChooseSection from "@/components/home/WhyChooseSection"
 import HowItWorksSection from "@/components/home/HowItWorksSection"
+import Footer from "@/components/shared/Footer"
 
 export default function HomePage() {
   return (
@@ -16,6 +17,7 @@ export default function HomePage() {
       <CustomerReviewsSection />
       <WhyChooseSection />
       <HowItWorksSection />
+      <Footer />
     </main>
   )
 }

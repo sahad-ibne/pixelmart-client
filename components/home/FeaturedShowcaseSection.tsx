@@ -9,6 +9,7 @@ import {
   PackageSearch,
   Star,
   UserRound,
+  X,
 } from "lucide-react"
 
 const API_URL =
@@ -38,6 +39,7 @@ function formatPrice(price: number) {
 
 function FeaturedProductCard({ product }: { product: FeaturedProduct }) {
   const [imageError, setImageError] = useState(false)
+  const [overlayOpen, setOverlayOpen] = useState(false)
   const hasDiscount =
     typeof product.discountPrice === "number" &&
     product.discountPrice >= 0 &&
@@ -47,84 +49,105 @@ function FeaturedProductCard({ product }: { product: FeaturedProduct }) {
     : product.regularPrice
 
   return (
-    <article className="group flex min-h-[410px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_14px_36px_rgba(0,0,0,0.12)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_48px_rgba(0,0,0,0.2)]">
-      <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
-        {product.thumbnail && !imageError ? (
-          <Image
-            src={resolveAssetUrl(product.thumbnail)}
-            alt={product.title}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            onError={() => setImageError(true)}
-            className="object-cover transition duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0b3b42]/10 to-amber-100/70 text-[#0b3b42]">
-            <PackageSearch className="h-8 w-8" />
-            <span className="text-xs font-bold">{product.category}</span>
-          </div>
-        )}
+    <article className="group relative h-56 w-[82vw] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-2xl bg-[#0b3b42] shadow-[0_14px_36px_rgba(0,0,0,0.18)] transition duration-300 hover:shadow-[0_22px_48px_rgba(0,0,0,0.28)] sm:h-72 sm:w-auto sm:max-w-none lg:h-80">
+      {product.thumbnail && !imageError ? (
+        <Image
+          src={resolveAssetUrl(product.thumbnail)}
+          alt={product.title}
+          fill
+          sizes="(max-width: 640px) 82vw, (max-width: 1024px) 50vw, 33vw"
+          onError={() => setImageError(true)}
+          className="object-cover transition duration-500 group-hover:scale-105"
+        />
+      ) : (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0b3b42] to-[#135c66] text-[#f7f7f2]">
+          <PackageSearch className="h-8 w-8" />
+          <span className="text-xs font-bold">{product.category}</span>
+        </div>
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0b3b42]/45 via-transparent to-[#0b3b42]/70" />
 
-        <span className="absolute top-3 left-3 rounded-full border border-white/80 bg-white/95 px-3 py-1.5 text-[11px] font-bold text-[#0b3b42] shadow-sm">
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-between gap-2">
+        <span className="max-w-[55%] truncate rounded-full border border-white/80 bg-[#f7f7f2]/95 px-3 py-1.5 text-[11px] font-bold text-[#0b3b42] shadow-sm">
           {product.category}
         </span>
         {hasDiscount && (
-          <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-amber-300 px-3 py-1.5 text-[11px] font-black text-[#0b3b42] shadow-sm">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-300 px-3 py-1.5 text-[11px] font-black text-[#0b3b42] shadow-sm">
             <BadgePercent className="h-3.5 w-3.5" />
             Special price
           </span>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="line-clamp-2 min-h-11 text-base leading-5 font-extrabold text-slate-900 transition group-hover:text-[#0b3b42]">
-            {product.title}
-          </h3>
-          <div
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-xs font-bold text-amber-800"
+      {!overlayOpen && (
+        <button
+          type="button"
+          onClick={() => setOverlayOpen(true)}
+          aria-label={`Show details for ${product.title}`}
+          className="absolute inset-0 z-10 sm:hidden"
+        />
+      )}
+
+      <div
+        className={`absolute inset-0 z-20 flex flex-col justify-end bg-gradient-to-t from-[#0b3b42]/95 via-[#0b3b42]/80 to-[#0b3b42]/10 px-3 pt-14 pb-3 text-[#f7f7f2] transition-opacity duration-300 sm:p-5 ${
+          overlayOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        } focus-within:pointer-events-auto focus-within:opacity-100 sm:pointer-events-none sm:opacity-0 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100`}
+      >
+        <h3 className="mb-1 line-clamp-2 text-[15px] leading-[18px] font-extrabold sm:text-xl sm:leading-tight">
+          {product.title}
+        </h3>
+        <p className="mb-1 inline-flex items-center gap-1.5 truncate text-[11px] leading-4 font-medium text-[#f7f7f2]/80 sm:mb-3 sm:text-sm sm:leading-normal">
+          <UserRound className="h-3.5 w-3.5 shrink-0" />
+          {product.creatorName}
+        </p>
+
+        <div className="mb-1 flex flex-wrap items-center gap-2 sm:mb-3">
+          <span
+            className="inline-flex items-center gap-1 rounded-full bg-[#f7f7f2]/15 px-2 py-0.5 text-[11px] font-bold text-[#f7f7f2] sm:px-2.5 sm:py-1 sm:text-xs"
             aria-label={
               product.averageRating
                 ? `Rated ${product.averageRating.toFixed(1)} out of 5`
                 : "No ratings yet"
             }
           >
-            <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />
+            <Star className="h-3 w-3 fill-amber-300 text-amber-300 sm:h-3.5 sm:w-3.5" />
             {product.averageRating && product.averageRating > 0
               ? product.averageRating.toFixed(1)
               : "New"}
-            {product.ratingCount ? (
-              <span className="font-medium text-amber-700/70">
-                ({product.ratingCount})
-              </span>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-slate-600">
-            <UserRound className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-            <span className="truncate">{product.creatorName}</span>
+            {product.ratingCount ? ` (${product.ratingCount})` : ""}
           </span>
-          <div className="shrink-0 text-right">
-            <p className="text-lg font-black text-[#0b3b42]">
-              {formatPrice(displayPrice)}
-            </p>
-            {hasDiscount && (
-              <p className="text-xs font-medium text-slate-400 line-through">
-                {formatPrice(product.regularPrice)}
-              </p>
-            )}
-          </div>
         </div>
 
-        <Link
-          href={`/products/${product._id}`}
-          className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#0b3b42] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#092f35] focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2"
-        >
-          View Details
-          <ArrowRight className="h-4 w-4 text-amber-300 transition-transform group-hover:translate-x-0.5" />
-        </Link>
+        <div className="mb-2 flex items-baseline gap-2 sm:mb-4">
+          <span className="text-base leading-5 font-black text-amber-300 sm:text-lg sm:leading-normal">
+            {formatPrice(displayPrice)}
+          </span>
+          {hasDiscount && (
+            <span className="text-[10px] leading-4 font-medium text-[#f7f7f2]/60 line-through sm:text-xs sm:leading-normal">
+              {formatPrice(product.regularPrice)}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/products/${product._id}`}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-amber-300 px-3 py-2 text-xs font-bold text-[#0b3b42] transition hover:bg-amber-200 focus-visible:ring-2 focus-visible:ring-[#f7f7f2] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b3b42] sm:px-4 sm:py-2.5 sm:text-sm"
+          >
+            View Details
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          {overlayOpen && (
+            <button
+              type="button"
+              onClick={() => setOverlayOpen(false)}
+              aria-label="Close product details"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#f7f7f2]/30 text-[#f7f7f2] transition hover:bg-[#f7f7f2]/10 sm:hidden"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
     </article>
   )
@@ -207,11 +230,11 @@ export default function FeaturedShowcaseSection() {
 
         <div className="mt-8">
           {loading ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((item) => (
                 <div
                   key={item}
-                  className="h-[410px] animate-pulse rounded-2xl border border-white/10 bg-white/10"
+                  className="h-56 w-[82vw] max-w-[340px] shrink-0 animate-pulse snap-start rounded-2xl border border-white/10 bg-white/10 sm:h-72 sm:w-auto sm:max-w-none lg:h-80"
                 />
               ))}
             </div>
@@ -233,7 +256,7 @@ export default function FeaturedShowcaseSection() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-3">
               {products.map((product) => (
                 <FeaturedProductCard key={product._id} product={product} />
               ))}

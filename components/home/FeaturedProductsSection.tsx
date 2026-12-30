@@ -2,14 +2,7 @@
 
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
-import {
-  ArrowRight,
-  Flame,
-  ShoppingBag,
-  Sparkles,
-  Star,
-  User,
-} from "lucide-react"
+import { ArrowRight, Flame, ShoppingBag, Sparkles, Star, X } from "lucide-react"
 import Image from "next/image"
 
 const API_URL =
@@ -37,8 +30,17 @@ function resolveAssetUrl(path: string) {
   return `${SERVER_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`
 }
 
-function FeaturedProductCard({ product }: { product: Product }) {
+function TrendingProductCard({
+  product,
+  rank,
+  isDuplicate,
+}: {
+  product: Product
+  rank: number
+  isDuplicate: boolean
+}) {
   const [imgError, setImgError] = useState(false)
+  const [overlayOpen, setOverlayOpen] = useState(false)
 
   const hasDiscount =
     typeof product.discountPrice === "number" &&
@@ -50,92 +52,110 @@ function FeaturedProductCard({ product }: { product: Product }) {
     : product.regularPrice
 
   return (
-    <article className="group flex min-h-[390px] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-[#0b3b42]/30 hover:shadow-[0_18px_40px_rgba(15,23,42,0.11)]">
-      {/* Thumbnail */}
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-        {product.thumbnail && !imgError ? (
-          <Image
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            src={resolveAssetUrl(product.thumbnail)}
-            alt={product.title}
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-gradient-to-br from-[#0b3b42]/10 to-amber-100/60 text-[#0b3b42]">
-            <Sparkles className="h-6 w-6" />
-            <span className="text-xs font-semibold">{product.category}</span>
-          </div>
-        )}
-
-        <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#0b3b42] shadow-sm backdrop-blur-sm">
-          {product.category}
-        </span>
-
-        {hasDiscount && (
-          <span className="absolute top-3 right-3 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 shadow-sm">
-            Sale
+    <article
+      aria-hidden={isDuplicate}
+      className="group relative h-[360px] w-[270px] shrink-0 overflow-hidden rounded-3xl bg-[#0b3b42] shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:h-[400px] sm:w-[300px]"
+    >
+      {product.thumbnail && !imgError ? (
+        <Image
+          fill
+          sizes="(max-width: 640px) 270px, 300px"
+          src={resolveAssetUrl(product.thumbnail)}
+          alt={product.title}
+          onError={() => setImgError(true)}
+          className="object-cover transition duration-500 group-hover:scale-105"
+        />
+      ) : (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0b3b42] to-[#14545c] text-[#f7f7f2]">
+          <Sparkles className="h-8 w-8" />
+          <span className="px-4 text-center text-sm font-semibold">
+            {product.category}
           </span>
-        )}
+        </div>
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-[#0b3b42]/70" />
+
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-40 flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="shrink-0 rounded-full bg-[#0b3b42] px-2 py-1 text-[10px] font-black text-amber-300 shadow-sm">
+            #{String(rank).padStart(2, "0")}
+          </span>
+          <span className="max-w-32 truncate rounded-full bg-[#f7f7f2]/95 px-2.5 py-1 text-[11px] font-bold text-[#0b3b42] shadow-sm">
+            {product.category}
+          </span>
+        </div>
+        <span className="shrink-0 rounded-full bg-amber-300 px-2.5 py-1 text-xs font-extrabold text-[#0b3b42] shadow-sm">
+          ${Number(displayPrice).toFixed(2)}
+        </span>
       </div>
 
-      {/* Content */}
-      <div className="flex flex-1 flex-col justify-between p-4">
-        <div className="space-y-2.5">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="line-clamp-1 text-base font-bold text-slate-900 group-hover:text-[#0b3b42]">
-              {product.title}
-            </h3>
+      {!overlayOpen && (
+        <button
+          type="button"
+          onClick={() => setOverlayOpen(true)}
+          aria-label={`Show details for ${product.title}`}
+          tabIndex={isDuplicate ? -1 : undefined}
+          className="absolute inset-0 z-10 md:hidden"
+        />
+      )}
 
-            {/* Rating */}
+      <div
+        className={`absolute inset-0 z-30 flex flex-col justify-end bg-gradient-to-t from-[#0b3b42]/95 via-[#0b3b42]/80 to-[#0b3b42]/10 p-5 text-[#f7f7f2] transition-opacity duration-300 ${
+          overlayOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        } focus-within:pointer-events-auto focus-within:opacity-100 md:pointer-events-none md:opacity-0 md:group-focus-within:pointer-events-auto md:group-focus-within:opacity-100 md:group-hover:pointer-events-auto md:group-hover:opacity-100`}
+      >
+        <h3 className="mb-1 line-clamp-2 text-xl leading-tight font-black">
+          {product.title}
+        </h3>
+        <p className="mb-3 truncate text-sm font-medium text-[#f7f7f2]/80">
+          by {product.creatorName}
+        </p>
+
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#f7f7f2]/15 px-2.5 py-1 text-xs font-semibold backdrop-blur-sm">
+            <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
             {typeof product.averageRating === "number" &&
-            product.averageRating > 0 ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                {product.averageRating.toFixed(1)}
-              </span>
-            ) : (
-              <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
-                New
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1 truncate font-medium text-slate-700">
-              <User className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              <span className="truncate">{product.creatorName}</span>
-            </span>
-
-            <div className="shrink-0 text-right">
-              <span className="text-sm font-extrabold text-[#0b3b42]">
-                ${Number(displayPrice).toFixed(2)}
-              </span>
-              {hasDiscount && (
-                <span className="ml-1.5 text-xs text-slate-400 line-through">
-                  ${product.regularPrice}
-                </span>
-              )}
-            </div>
-          </div>
+            product.averageRating > 0
+              ? product.averageRating.toFixed(1)
+              : "New"}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#f7f7f2]/15 px-2.5 py-1 text-xs font-semibold backdrop-blur-sm">
+            <ShoppingBag className="h-3.5 w-3.5 text-amber-300" />
+            {(product.salesCount || 0).toLocaleString()} sold
+          </span>
         </div>
 
-        {/* View Details CTA */}
-        <div className="mt-4 border-t border-slate-100 pt-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#0b3b42]/5 px-2.5 py-2 text-[11px] font-bold text-[#0b3b42]">
-              <ShoppingBag className="h-3.5 w-3.5" />
-              {(product.salesCount || 0).toLocaleString()} sold
+        <div className="mb-4 flex items-baseline gap-2">
+          <span className="text-lg font-extrabold text-amber-300">
+            ${Number(displayPrice).toFixed(2)}
+          </span>
+          {hasDiscount && (
+            <span className="text-sm text-[#f7f7f2]/60 line-through">
+              ${product.regularPrice}
             </span>
-            <Link
-              href={`/products/${product._id}`}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0b3b42] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#092f35]"
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/products/${product._id}`}
+            tabIndex={isDuplicate ? -1 : undefined}
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-amber-300 px-4 py-3 text-sm font-bold text-[#0b3b42] transition hover:bg-amber-200"
+          >
+            View Details
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          {overlayOpen && (
+            <button
+              type="button"
+              onClick={() => setOverlayOpen(false)}
+              aria-label="Close product details"
+              tabIndex={isDuplicate ? -1 : undefined}
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#f7f7f2]/30 text-[#f7f7f2] transition hover:bg-[#f7f7f2]/10 md:hidden"
             >
-              <span>View Details</span>
-              <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
-            </Link>
-          </div>
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
     </article>
@@ -184,7 +204,7 @@ export default function FeaturedProductsSection() {
   }, [])
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-white via-slate-50 to-[#f4f8f7] py-16 sm:py-20">
+    <section className="relative overflow-hidden bg-gradient-to-b from-[#f7f7f2] via-white to-[#f7f7f2] py-16 sm:py-20">
       {/* Subtle Dot Pattern */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.35]"
@@ -213,22 +233,24 @@ export default function FeaturedProductsSection() {
             </p>
           </div>
 
-          <Link
-            href="/products"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0b3b42] hover:underline"
-          >
-            <span>Explore all products</span>
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/products"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0b3b42] hover:underline"
+            >
+              <span>Explore all products</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
 
         <div className="mt-8">
           {loading ? (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex snap-x snap-mandatory scrollbar-none gap-5 overflow-x-auto">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <div
                   key={n}
-                  className="h-72 animate-pulse rounded-2xl border border-slate-200/70 bg-slate-100"
+                  className="h-[360px] w-[270px] shrink-0 animate-pulse snap-start rounded-3xl border border-[#0b3b42]/10 bg-[#0b3b42]/5 sm:h-[400px] sm:w-[300px]"
                 />
               ))}
             </div>
@@ -249,10 +271,50 @@ export default function FeaturedProductsSection() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {products.map((product) => (
-                <FeaturedProductCard key={product._id} product={product} />
-              ))}
+            <div
+              role="region"
+              aria-label="Trending products"
+              className="pixelmart-marquee-viewport overflow-hidden"
+            >
+              <style>{`
+                @keyframes pixelmart-trending-marquee {
+                  from { transform: translateX(0); }
+                  to { transform: translateX(-50%); }
+                }
+                .pixelmart-trending-marquee {
+                  animation: pixelmart-trending-marquee 40s linear infinite;
+                }
+                .pixelmart-marquee-viewport:hover .pixelmart-trending-marquee,
+                .pixelmart-marquee-viewport:focus-within .pixelmart-trending-marquee {
+                  animation-play-state: paused;
+                }
+                @media (prefers-reduced-motion: reduce) {
+                  .pixelmart-trending-marquee {
+                    animation: none;
+                  }
+                  .pixelmart-trending-marquee-group[aria-hidden="true"] {
+                    display: none;
+                  }
+                }
+              `}</style>
+              <div className="pixelmart-trending-marquee flex w-max">
+                {[false, true].map((isDuplicate) => (
+                  <div
+                    key={String(isDuplicate)}
+                    aria-hidden={isDuplicate}
+                    className="pixelmart-trending-marquee-group flex shrink-0 gap-5 pr-5"
+                  >
+                    {products.map((product, index) => (
+                      <TrendingProductCard
+                        key={`${product._id}-${isDuplicate ? "duplicate" : "original"}`}
+                        product={product}
+                        rank={index + 1}
+                        isDuplicate={isDuplicate}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
