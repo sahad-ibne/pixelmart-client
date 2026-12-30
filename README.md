@@ -10,7 +10,7 @@
 [![Express](https://img.shields.io/badge/Express-API-0b3b42?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-0b3b42?style=for-the-badge&logo=mongodb&logoColor=f59e0b)](https://www.mongodb.com/)
 
-**Live App:** `https://your-live-url.vercel.app` · **API:** `https://your-api-url.onrender.com`
+**Live App:** `https://pixelmart-client-mu.vercel.app` · **API:** `https://pixelmart-server-self-three.vercel.app/api/v1`
 
 ![PixelMart Hero & Category Preview](./public/hero-preview.png)
 
