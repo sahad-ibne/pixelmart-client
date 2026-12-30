@@ -9,10 +9,13 @@ import { toast } from "react-toastify"
 import {
   CheckCircle2,
   Clock,
+  Archive,
   Eye,
   FileArchive,
   Loader2,
+  Pencil,
   Plus,
+  RotateCcw,
   Search,
   XCircle,
 } from "lucide-react"
@@ -30,21 +33,14 @@ interface ProductItem {
   thumbnail?: string
   regularPrice: number
   discountPrice?: number
+  salesCount?: number
+  averageRating?: number
   fileType?: string
   fileSize?: number | string
   status: "Pending" | "Approved" | "Rejected"
   rejectionReason?: string
+  isArchived?: boolean
   createdAt?: string
-}
-
-function formatBytes(size?: number | string): string {
-  if (size === undefined || size === null || size === "") return "—"
-  if (typeof size === "string" && Number.isNaN(Number(size))) return size
-  const bytes = Number(size)
-  if (bytes < 1024) return `${bytes} B`
-  const kb = bytes / 1024
-  if (kb < 1024) return `${kb.toFixed(1)} KB`
-  return `${(kb / 1024).toFixed(2)} MB`
 }
 
 function resolveImageUrl(path?: string): string {
@@ -53,7 +49,20 @@ function resolveImageUrl(path?: string): string {
   return `${SERVER_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`
 }
 
-function StatusBadge({ status }: { status: ProductItem["status"] }) {
+function StatusBadge({
+  status,
+  isArchived,
+}: {
+  status: ProductItem["status"]
+  isArchived?: boolean
+}) {
+  if (isArchived) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+        Archived
+      </span>
+    )
+  }
   if (status === "Approved") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
@@ -92,16 +101,57 @@ export default function SellerProductsPage() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<
-    "All" | "Pending" | "Approved" | "Rejected"
+    "All" | "Pending" | "Approved" | "Rejected" | "Archived"
   >("All")
+  const [workingId, setWorkingId] = useState<string | null>(null)
+
+  const updateProductArchive = async (product: ProductItem) => {
+    const restoring = Boolean(product.isArchived)
+    const confirmed = window.confirm(
+      restoring
+        ? `Restore "${product.title}"? It will return to Pending for review.`
+        : `Archive "${product.title}"? It will no longer appear in the marketplace.`
+    )
+    if (!confirmed) return
+
+    setWorkingId(product._id)
+    try {
+      const response = await authenticatedFetch(
+        restoring
+          ? `${API_URL}/products/${product._id}/restore`
+          : `${API_URL}/products/${product._id}`,
+        {
+          method: restoring ? "PATCH" : "DELETE",
+          credentials: "include",
+        }
+      )
+      const json = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(json?.message || "Could not update this product.")
+      }
+
+      const updatedProduct = json?.data as ProductItem
+      setProducts((current) =>
+        current.map((item) =>
+          item._id === product._id ? updatedProduct : item
+        )
+      )
+      toast.success(restoring ? "Product restored." : "Product archived.")
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not update this product."
+      )
+    } finally {
+      setWorkingId(null)
+    }
+  }
 
   useEffect(() => {
     if (sessionLoading) return
     const email = session?.user?.email
-    if (!email) {
-      setLoading(false)
-      return
-    }
+    if (!email) return
 
     let cancelled = false
     const fetchProducts = async () => {
@@ -145,7 +195,11 @@ export default function SellerProductsPage() {
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       const matchesStatus =
-        statusFilter === "All" ? true : p.status === statusFilter
+        statusFilter === "All"
+          ? true
+          : statusFilter === "Archived"
+            ? Boolean(p.isArchived)
+            : !p.isArchived && p.status === statusFilter
       const q = search.trim().toLowerCase()
       const matchesSearch =
         !q ||
@@ -158,12 +212,17 @@ export default function SellerProductsPage() {
   const counts = useMemo(
     () => ({
       All: products.length,
-      Pending: products.filter((p) => p.status === "Pending").length,
-      Approved: products.filter((p) => p.status === "Approved").length,
-      Rejected: products.filter((p) => p.status === "Rejected").length,
+      Pending: products.filter((p) => !p.isArchived && p.status === "Pending")
+        .length,
+      Approved: products.filter((p) => !p.isArchived && p.status === "Approved")
+        .length,
+      Rejected: products.filter((p) => !p.isArchived && p.status === "Rejected")
+        .length,
+      Archived: products.filter((p) => p.isArchived).length,
     }),
     [products]
   )
+  const isLoading = sessionLoading || (Boolean(session?.user?.email) && loading)
 
   return (
     <DashboardShell
@@ -183,7 +242,9 @@ export default function SellerProductsPage() {
       {/* Filters & Search */}
       <div className="mb-5 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5">
-          {(["All", "Pending", "Approved", "Rejected"] as const).map((tab) => {
+          {(
+            ["All", "Pending", "Approved", "Rejected", "Archived"] as const
+          ).map((tab) => {
             const active = statusFilter === tab
             return (
               <button
@@ -216,7 +277,7 @@ export default function SellerProductsPage() {
 
       {/* Table / Empty / Loading */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        {loading ? (
+        {isLoading ? (
           <div className="flex flex-col items-center justify-center py-16 text-slate-500">
             <Loader2 className="h-6 w-6 animate-spin text-[#0b3b42]" />
             <p className="mt-2 text-xs font-medium">Loading your products...</p>
@@ -225,16 +286,20 @@ export default function SellerProductsPage() {
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <FileArchive className="h-10 w-10 text-slate-300" />
             <h3 className="mt-3 text-sm font-bold text-slate-900">
-              {products.length === 0
-                ? "No products submitted yet"
-                : "No matching products"}
+              {!session?.user?.email
+                ? "Sign in to manage seller products"
+                : products.length === 0
+                  ? "No products submitted yet"
+                  : "No matching products"}
             </h3>
             <p className="mt-1 max-w-sm text-xs text-slate-500">
-              {products.length === 0
-                ? "Upload your first digital product to send it for Admin approval."
-                : "Try changing the status filter or search keyword."}
+              {!session?.user?.email
+                ? "A seller account is required to view and manage product listings."
+                : products.length === 0
+                  ? "Upload your first digital product to send it for Admin approval."
+                  : "Try changing the status filter or search keyword."}
             </p>
-            {products.length === 0 && (
+            {session?.user?.email && products.length === 0 && (
               <Link
                 href="/dashboard/seller/products/add"
                 className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#0b3b42] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#092f35]"
@@ -246,15 +311,16 @@ export default function SellerProductsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-xs">
+            <table className="w-full min-w-[980px] text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                 <tr>
-                  <th className="px-4 py-3">Product</th>
+                  <th className="px-4 py-3">Product Name</th>
                   <th className="px-4 py-3">Category</th>
                   <th className="px-4 py-3">Price</th>
-                  <th className="px-4 py-3">File</th>
+                  <th className="px-4 py-3">Sales</th>
+                  <th className="px-4 py-3">Rating</th>
                   <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Submitted</th>
+                  <th className="px-4 py-3">Created Date</th>
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
@@ -283,10 +349,12 @@ export default function SellerProductsPage() {
                             <p className="max-w-[200px] truncate font-semibold text-slate-900">
                               {product.title}
                             </p>
-                            {product.status === "Rejected" &&
+                            {!product.isArchived &&
+                              product.status === "Rejected" &&
                               product.rejectionReason && (
-                                <p className="mt-0.5 max-w-[200px] truncate text-[11px] text-rose-600">
-                                  Reason: {product.rejectionReason}
+                                <p className="mt-1 max-w-[260px] text-[11px] leading-4 whitespace-normal text-rose-700">
+                                  Admin rejection reason:{" "}
+                                  {product.rejectionReason}
                                 </p>
                               )}
                           </div>
@@ -315,17 +383,22 @@ export default function SellerProductsPage() {
                         )}
                       </td>
 
-                      <td className="px-4 py-3 text-slate-600">
-                        <span className="font-medium uppercase">
-                          {product.fileType || "—"}
-                        </span>{" "}
-                        <span className="text-slate-400">
-                          • {formatBytes(product.fileSize)}
+                      <td className="px-4 py-3 font-medium text-slate-700">
+                        {Number(product.salesCount || 0)}
+                      </td>
+
+                      <td className="px-4 py-3 text-slate-700">
+                        <span className="font-medium">
+                          {Number(product.averageRating || 0).toFixed(1)}
                         </span>
+                        <span className="ml-1 text-slate-400">/ 5</span>
                       </td>
 
                       <td className="px-4 py-3">
-                        <StatusBadge status={product.status} />
+                        <StatusBadge
+                          status={product.status}
+                          isArchived={product.isArchived}
+                        />
                       </td>
 
                       <td className="px-4 py-3 text-slate-500">
@@ -343,12 +416,38 @@ export default function SellerProductsPage() {
 
                       <td className="px-4 py-3 text-right">
                         <Link
-                          href={`/products/${product._id}`}
+                          href={`/dashboard/seller/products/${product._id}`}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-100"
                         >
                           <Eye className="h-3.5 w-3.5" />
-                          <span>View</span>
+                          <span>Details</span>
                         </Link>
+                        {!product.isArchived && (
+                          <Link
+                            href={`/dashboard/seller/products/${product._id}/edit`}
+                            className="ml-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-100"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            <span>Update</span>
+                          </Link>
+                        )}
+                        <button
+                          type="button"
+                          disabled={workingId === product._id}
+                          onClick={() => void updateProductArchive(product)}
+                          className="ml-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {workingId === product._id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : product.isArchived ? (
+                            <RotateCcw className="h-3.5 w-3.5" />
+                          ) : (
+                            <Archive className="h-3.5 w-3.5" />
+                          )}
+                          <span>
+                            {product.isArchived ? "Restore" : "Archive"}
+                          </span>
+                        </button>
                       </td>
                     </tr>
                   )

@@ -5,22 +5,27 @@ import Link from "next/link"
 import { ArrowUpRight, Globe, Mail, MapPin } from "lucide-react"
 
 type FooterSlide = "overview" | "directory"
+type FooterLink = { label: string; href: string; external?: boolean }
+type FooterColumn = { title: string; links: FooterLink[] }
 
 const quickLinks = [
   { label: "Home", href: "/" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
   { label: "Explore Products", href: "/products" },
   { label: "AI Assistant", href: "/assistant", badge: "AI" },
   { label: "Become a Seller", href: "/become-seller" },
   { label: "Dashboard", href: "/dashboard" },
 ]
 
-const indexColumns = [
+const indexColumns: FooterColumn[] = [
   {
     title: "Marketplace",
     links: [
       { label: "All Products", href: "/products" },
       { label: "AI Assistant", href: "/assistant" },
       { label: "Become a Seller", href: "/become-seller" },
+      { label: "Contact", href: "/contact" },
     ],
   },
   {
@@ -56,7 +61,8 @@ const indexColumns = [
     title: "Account",
     links: [
       { label: "Dashboard", href: "/dashboard" },
-      { label: "Buyer Profile", href: "/profile" },
+      { label: "Profile", href: "/profile" },
+      { label: "Purchases", href: "/dashboard/buyer/purchases" },
       { label: "Creator Guidelines", href: "/become-seller" },
     ],
   },
@@ -240,6 +246,9 @@ export default function Footer() {
             </Link>
             <Link href="/terms" className="transition hover:text-amber-300">
               Terms & Conditions
+            </Link>
+            <Link href="/licenses" className="transition hover:text-amber-300">
+              Licenses
             </Link>
           </div>
         </div>

@@ -5,7 +5,7 @@ import "react-toastify/dist/ReactToastify.css"
 import { ToastContainer } from "react-toastify"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
-import PublicNavbar from "@/components/shared/PublicNavbar"
+import SiteChrome from "@/components/shared/SiteChrome"
 import FloatingAIChat from "@/components/shared/FloatingAIChat"
 import { CartProvider } from "@/context/CartContext"
 
@@ -35,16 +35,15 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <CartProvider>
-            <PublicNavbar />
-            {children}
+            <SiteChrome>{children}</SiteChrome>
             <FloatingAIChat />
             <ToastContainer
-            position="top-right"
-            autoClose={3500}
-            newestOnTop
-            closeOnClick
-            pauseOnHover
-            theme="colored"
+              position="top-right"
+              autoClose={3500}
+              newestOnTop
+              closeOnClick
+              pauseOnHover
+              theme="colored"
             />
           </CartProvider>
         </ThemeProvider>

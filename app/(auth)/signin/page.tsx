@@ -182,12 +182,6 @@ function SignInContent() {
                   <label className="block text-xs font-semibold tracking-wide text-slate-600 uppercase">
                     Password
                   </label>
-                  <Link
-                    href="/forgot-password"
-                    className="text-xs font-medium text-[#0b3b42] hover:underline"
-                  >
-                    Forgot password?
-                  </Link>
                 </div>
                 <input
                   type="password"

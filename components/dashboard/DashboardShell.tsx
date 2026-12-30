@@ -55,7 +55,7 @@ const NAV_BY_ROLE: Record<DashboardRole, NavItem[]> = {
     },
     {
       label: "My Purchases",
-      href: "/dashboard/buyer/orders",
+      href: "/dashboard/buyer/purchases",
       icon: ShoppingBag,
     },
     { label: "My Reviews", href: "/dashboard/buyer/reviews", icon: Star },
@@ -247,9 +247,7 @@ export default function DashboardShell({
 
   const navItems = useMemo(() => NAV_BY_ROLE[user.role], [user.role])
   const knownBlocked =
-    typeof isBlocked === "boolean"
-      ? isBlocked
-      : user.status === "Blocked"
+    typeof isBlocked === "boolean" ? isBlocked : user.status === "Blocked"
 
   const activeItem = useMemo(() => {
     const sorted = [...navItems].sort((a, b) => b.href.length - a.href.length)

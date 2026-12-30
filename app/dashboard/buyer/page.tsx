@@ -255,7 +255,7 @@ export default function BuyerOverviewPage() {
                   </p>
                 </div>
                 <Link
-                  href="/dashboard/buyer/orders"
+                  href="/dashboard/buyer/purchases"
                   className="text-xs font-semibold text-[#0b3b42] hover:underline"
                 >
                   See all
